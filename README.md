@@ -193,4 +193,10 @@ By updating our light calculations to also include the color and intensity of ou
 
 https://github.com/user-attachments/assets/75a29613-69e9-46be-ace1-9b371017d6bd
 
+**sRGB to Linear Color Space**
 
+For reference I made the ambient lighting intensity 12% for the demo video but we can see that the faces are still quite dark. This was something that was bugging me, it turns out that it had to do with the way we stored color. When building the concept of a pixel, we used the well known sRGB (s stands for standard), but it turns out that sRGB isn't "linear". That is (255, 255, 255) * 0.5 = (127, 127, 127) is not half as bright, it is approximately 21.2% as bright. This is because we as humans do not perceive light linearly, and sRGB is designed to account for human visual perception and the characteristics of displays, rather than to represent light intensity linearly. To fix this issue, we will have to convert our colors into a linear color space, perform our lighting calculations, and then convert the linear color space back into sRGB that we can use for our final display.
+
+I highly recommend reading https://learnopengl.com/Advanced-Lighting/Gamma-Correction, it is very interesting and also provides a really nice chart to explain why we need a linear color space when performing our lighting calculations.
+
+Testing out the new changes using the same ambient lighting intensity of 12% we now get:
