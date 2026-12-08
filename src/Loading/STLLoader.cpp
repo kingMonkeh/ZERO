@@ -9,7 +9,7 @@
 static_assert(sizeof(float) == 4, "STL requires 32-bit floats");
 static_assert(std::numeric_limits<float>::is_iec559, "STL requires IEEE 754 floating-point");
 
-Mesh loadBinarySTL(const std::string& filepath) {
+Mesh loadBinarySTL(const std::string& filepath, bool reverseWinding) {
     std::ifstream file(filepath, std::ios::binary);
 
     if (!file) {
@@ -78,6 +78,12 @@ Mesh loadBinarySTL(const std::string& filepath) {
 
         if (!file) {
             throw std::runtime_error("Invalid STL triangle data.");
+        }
+    }
+
+    if (reverseWinding) {
+        for (Triangle& triangle : mesh.triangles) {
+            std::swap(triangle.b, triangle.c);
         }
     }
 

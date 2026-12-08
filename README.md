@@ -203,5 +203,9 @@ Testing out the new changes using the same ambient lighting intensity of 12% we 
 
 https://github.com/user-attachments/assets/f4f6001b-fff1-4ce3-a952-ecdcfe7c3f00
 
+**Loading a real model!**
+
+After a lot of work, we are finally able to load a model and look at it! For this I use this Poro model I [found](https://www.printables.com/model/220234-league-of-legends-poro/files)
 
 
+One thing you might have noticed is that whenever we get close to the model, it starts getting really laggy (33fps -> 10fps). This is mainly because of the fact that whenever we get close to an object, the triangles appear bigger and thus we must draw more pixels onto the screen, every additional pixel means more and more computation which is costly. For this reason we will now go on a detour to implement some optimizations along with some benchmarks.
