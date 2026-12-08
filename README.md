@@ -200,3 +200,8 @@ For reference I made the ambient lighting intensity 12% for the demo video but w
 I highly recommend reading https://learnopengl.com/Advanced-Lighting/Gamma-Correction, it is very interesting and also provides a really nice chart to explain why we need a linear color space when performing our lighting calculations.
 
 Testing out the new changes using the same ambient lighting intensity of 12% we now get:
+
+https://github.com/user-attachments/assets/f4f6001b-fff1-4ce3-a952-ecdcfe7c3f00
+
+
+
