@@ -253,6 +253,11 @@ We now think about how highlights work in real life. Suppose our surface is a pe
 
 The idea in this case is that we don't actually calculate the reflected ray. Instead think about the case when you would see a shiny spot. This means that the reflected ray is extremely close to the direction to the camera. In other words, the incoming light vector and the camera direction vector would be symmetrical about the surface normal vector. Now consider the halfway vector between the incoming light vector and camera direction vector. In this case it should be similar to the surface normal vector. Therefore we note that comparing the reflected ray vector to the camera direction vector is similar to comparing the halfway vector of incoming light and camera direction against the surface normal vector. This is the approach we will be going with as it's slightly less computation and also avoids some the weird looking edge cases of phong. If you are interested I recommend reading [this](https://learnopengl.com/Advanced-Lighting/Advanced-Lighting)
 
+<img width="453" height="322" alt="image" src="https://github.com/user-attachments/assets/0b2035a5-b731-4dc7-889d-e20cc0e557ee" />
+
 H is the halfway vector. Credit to Learn OpenGL for the illustration.
 
 After implementing everything, our Poro model is shiny now!
+
+<img width="1587" height="881" alt="image" src="https://github.com/user-attachments/assets/71a2b803-146d-414d-b50d-3cd586b075b2" />
+
