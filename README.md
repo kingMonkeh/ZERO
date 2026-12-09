@@ -241,6 +241,6 @@ In other words, when processing the next pixel, we can reuse our current pixel e
 
 With the changes implemented, we run it again using the same model
 
-
+https://github.com/user-attachments/assets/4e49057f-32c8-41ed-b508-c0fc6361fd73
 
 From the video we can see that not only did our starting framerate go up from 33fps -> 36fps, our min framerate when near the poro jumped from 10fps -> 15fps which is a 50% increase from such a small change.
