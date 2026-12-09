@@ -76,7 +76,7 @@ int main(int argc, char* argv[])
     // scene.objects.push_back({createCube(), {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 255, 0}}});
     // scene.objects.push_back({createCube(), {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 0, 255}}});
     // scene.objects.push_back({createSphere(), {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}, {255, 255, 0}});
-    scene.objects.push_back({loadBinarySTL(R"(C:\Users\gamer\Documents\GitHub\ZERO\porolick.stl)", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {255, 0, 0}});
+    scene.objects.push_back({loadBinarySTL(R"(C:\Users\gamer\Documents\GitHub\ZERO\porolick.stl)", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {{255, 0, 0}, 0.5f, 32.0f}});
 
     std::cout << "Framebuffer created: "
               << framebuffer.getWidth() << "x"
@@ -150,25 +150,26 @@ int main(int argc, char* argv[])
                 const Vec3& b = transformedVertices[triangle.b];
                 const Vec3& c = transformedVertices[triangle.c];
 
+                Triangle3D worldSpaceTriangle {a, b, c};
+
                 Triangle3D cameraSpaceTriangle {
                     camera.worldToCamera(a),
                     camera.worldToCamera(b),
                     camera.worldToCamera(c)
                 };
 
-                // Back-face culling
+                // Back-face culling - {0, 0, 0} represents camera position after worldToCamera transformation
                 if (isBackFacing(cameraSpaceTriangle.a, cameraSpaceTriangle.b, cameraSpaceTriangle.c, {0, 0, 0})) {
                     culled++;
                     continue;
                 }
 
                 // Lighting
-                const Vec3 AB = b - a;
-                const Vec3 AC = c - a;
-                Vec3 normal = AB.cross(AC).normalized();
-
-                Illumination illumination = calculateIllumination(normal, scene);
-                Color finalColor = applyIllumination(object.material.albedo, illumination);
+                Vec3 normal = worldSpaceTriangle.getNormal();
+                Vec3 triangleSurfaceCenter = worldSpaceTriangle.getMiddle();
+                Vec3 cameraDirection = (camera.getPosition() - triangleSurfaceCenter).normalized();
+                LightingResult lighting = calculateIllumination(normal, cameraDirection, object.material, scene);
+                Color finalColor = applyIllumination(object.material.albedo, lighting);
 
                 std::vector<Triangle3D> clippedTriangles = clipTriangleAgainstNearPlane(cameraSpaceTriangle, camera.getNearPlane());
 

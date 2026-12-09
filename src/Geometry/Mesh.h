@@ -13,6 +13,13 @@ struct Triangle3D {
     Vec3 a;
     Vec3 b;
     Vec3 c;
+
+    Vec3 getMiddle() const { return (a + b + c) / 3.0f; }
+    Vec3 getNormal() const {
+      const Vec3 AB = b - a;
+      const Vec3 AC = c - a;
+      return AB.cross(AC).normalized();
+    }
 };
 
 struct Mesh {

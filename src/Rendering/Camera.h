@@ -12,6 +12,7 @@ class Camera {
     void move(const Vec3& localMovement);
     void rotateBy(const Vec3& rotationDelta);
     float getNearPlane();
+    Vec3 getPosition();
 
   private:
     float fov;

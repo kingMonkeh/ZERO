@@ -44,3 +44,7 @@ void Camera::rotateBy(const Vec3& rotationDelta) {
 float Camera::getNearPlane() {
   return nearPlane;
 }
+
+Vec3 Camera::getPosition() {
+  return position;
+}

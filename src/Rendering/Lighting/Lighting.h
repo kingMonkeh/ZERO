@@ -18,3 +18,8 @@ struct Illumination {
     float g = 0.0f;
     float b = 0.0f;
 };
+
+struct LightingResult {
+    Illumination diffuse;
+    Illumination specular;
+};
