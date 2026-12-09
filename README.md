@@ -210,3 +210,37 @@ After a lot of work, we are finally able to load a model and look at it! For thi
 https://github.com/user-attachments/assets/ddfc7f22-90a5-45e2-8519-d5e8116a2b65
 
 One thing you might have noticed is that whenever we get close to the model, it starts getting really laggy (33fps -> 10fps). This is mainly because of the fact that whenever we get close to an object, the triangles appear bigger and thus we must draw more pixels onto the screen, every additional pixel means more and more computation which is costly. For this reason we will now go on a detour to implement some optimizations along with some benchmarks.
+
+**Detour: Optimizations**
+
+From our previous observation, it seems that a lot of lag is occuring because we are doing a lot of work for each pixel in each triangle. Since we are computing 1000000+ pixels on any given frame, the work done at every pixel matters a lot. The first thing that we can improve is our computation of the edge functions. Currently for each pixel we calculate the edge functions with respect to all 3 sides of the triangle to determine whether or not the pixel lies inside the triangle or not. Let's look at our current edge function
+
+```
+static int edgeFunction(
+  int ax, int ay,
+  int bx, int by,
+  int px, int py
+) {
+  // Vector AB
+  int AB_x = bx - ax;
+  int AB_y = by - ay;
+  // Vector AP
+  int AP_x = px - ax;
+  int AP_y = py - ay;
+  return AB_x * AP_y - AB_y * AP_x;
+}
+```
+
+With a little bit of mathematical rearrangement, we note that `edgeFunction(..., px + 1, py) = edgeFunction(..., px, py) - AB_y`
+
+Similarly we note that `edgeFunction(..., px, py + 1) = edgeFunction(..., px, py) + AB_x`
+
+Note: AB here is with respect to the A and B passed to the function, for a triangle this means AB can refer to any of the 3 triangle sides
+
+In other words, when processing the next pixel, we can reuse our current pixel edge function result and perform 1 arithmetic operation instead of all the edge function math opearations (We note AB_y and AB_x can be precomputed for each triangle since it does not depend on pixel P).
+
+With the changes implemented, we run it again using the same model
+
+
+
+From the video we can see that not only did our starting framerate go up from 33fps -> 36fps, our min framerate when near the poro jumped from 10fps -> 15fps which is a 50% increase from such a small change.

@@ -77,15 +77,29 @@ void Framebuffer::drawTriangle(
   min_y = std::max(min_y, 0);
   max_y = std::min(max_y, this->height - 1);
 
+  // Precompute edge function values
+  int AB_x = x1 - x0;
+  int BC_x = x2 - x1;
+  int CA_x = x0 - x2;
+
+  int AB_y = y1 - y0;
+  int BC_y = y2 - y1;
+  int CA_y = y0 - y2;
+
+  int sideABRow = edgeFunction(x0, y0, x1, y1, min_x, min_y);
+  int sideBCRow = edgeFunction(x1, y1, x2, y2, min_x, min_y);
+  int sideCARow = edgeFunction(x2, y2, x0, y0, min_x, min_y);
+
   // Figure out which side P3 is on relative to P1 -> P2
   int orientation = edgeFunction(x0, y0, x1, y1, x2, y2);
   for (int y = min_y; y <= max_y; y++) {
-    for (int x = min_x; x <= max_x; x++) {
-      int sideAB = edgeFunction(x0, y0, x1, y1, x, y);
-      int sideBC = edgeFunction(x1, y1, x2, y2, x, y);
-      int sideCA = edgeFunction(x2, y2, x0, y0, x, y);
+    int sideAB = sideABRow;
+    int sideBC = sideBCRow;
+    int sideCA = sideCARow;
 
+    for (int x = min_x; x <= max_x; x++) {
       bool inside = false;
+
       // The point must be on the same side matching the orientation
       if (orientation > 0) {
         inside = sideAB >= 0 && sideBC >= 0 && sideCA >= 0;
@@ -94,21 +108,27 @@ void Framebuffer::drawTriangle(
         inside = sideAB <= 0 && sideBC <= 0 && sideCA <= 0;
       }
 
-      if (!inside) {
-        continue;
+      if (inside) {
+        float alpha = static_cast<float>(sideBC) / orientation;
+        float beta  = static_cast<float>(sideCA) / orientation;
+        float gamma = static_cast<float>(sideAB) / orientation;
+
+        float depth = 1.0f / (alpha / zA + beta / zB + gamma / zC);
+        
+        int bufferIndex = y * width + x;
+        if (depth < this->depthBuffer[bufferIndex]) {
+          depthBuffer[bufferIndex] = depth;
+          setPixel(x, y, color);
+        }
       }
 
-      float alpha = static_cast<float>(sideBC) / orientation;
-      float beta  = static_cast<float>(sideCA) / orientation;
-      float gamma = static_cast<float>(sideAB) / orientation;
-
-      float depth = 1.0f / (alpha / zA + beta / zB + gamma / zC);
-      
-      int bufferIndex = y * width + x;
-      if (depth < this->depthBuffer[bufferIndex]) {
-        depthBuffer[bufferIndex] = depth;
-        setPixel(x, y, color);
-      }
+      sideAB -= AB_y;
+      sideBC -= BC_y;
+      sideCA -= CA_y;
     }
+
+    sideABRow += AB_x;
+    sideBCRow += BC_x;
+    sideCARow += CA_x;
   }
 }
