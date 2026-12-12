@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <atomic>
 #include <limits>
+#include <thread>
 #include "Framebuffer.h"
 
 Framebuffer::Framebuffer(int width, int height) : 
@@ -50,16 +52,19 @@ static int edgeFunction(
   return AB_x * AP_y - AB_y * AP_x;
 }
 
-void Framebuffer::drawTriangle(
+void Framebuffer::drawTriangleTile(
     const Vec2& a,
     const Vec2& b,
     const Vec2& c,
     float zA,
     float zB,
     float zC,
-    Color color
+    Color color,
+    int tileMinX,
+    int tileMinY,
+    int tileMaxX,
+    int tileMaxY
 ) {
-
   int x0 = static_cast<int>(a.x);
   int y0 = static_cast<int>(a.y);
   int x1 = static_cast<int>(b.x);
@@ -72,10 +77,11 @@ void Framebuffer::drawTriangle(
   int min_y = std::min({y0, y1, y2});
   int max_y = std::max({y0, y1, y2});
 
-  min_x = std::max(min_x, 0);
-  max_x = std::min(max_x, this->width - 1);
-  min_y = std::max(min_y, 0);
-  max_y = std::min(max_y, this->height - 1);
+  // Restrict bounding box with respect to associated tile
+  min_x = std::max({min_x, tileMinX, 0});
+  max_x = std::min({max_x, tileMaxX, this->width - 1});
+  min_y = std::max({min_y, tileMinY, 0});
+  max_y = std::min({max_y, tileMaxY, this->height - 1});
 
   // Precompute edge function values
   int AB_x = x1 - x0;
@@ -92,6 +98,7 @@ void Framebuffer::drawTriangle(
 
   // Figure out which side P3 is on relative to P1 -> P2
   int orientation = edgeFunction(x0, y0, x1, y1, x2, y2);
+  if (orientation == 0) return;
   for (int y = min_y; y <= max_y; y++) {
     int sideAB = sideABRow;
     int sideBC = sideBCRow;
@@ -131,4 +138,97 @@ void Framebuffer::drawTriangle(
     sideBCRow += BC_x;
     sideCARow += CA_x;
   }
+}
+
+void Framebuffer::drawTriangle(
+    const Vec2& a,
+    const Vec2& b,
+    const Vec2& c,
+    float zA,
+    float zB,
+    float zC,
+    Color color
+) {
+  drawTriangleTile(
+    a, b, c, zA, zB, zC, color, 
+    0, 0, width - 1, height - 1
+  );
+}
+
+void Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount) {
+
+  int totalTilesX = (this->width + tileSize - 1) / tileSize;
+  int totalTilesY = (this->height + tileSize - 1) / tileSize;
+  int totalTiles = totalTilesX * totalTilesY;
+  
+  std::vector<std::vector<RasterTriangle>> tileBins (totalTiles);
+
+  // Add triangle to corresponding tile bins
+  for (const RasterTriangle& triangle : triangles) {
+    int x0 = static_cast<int>(triangle.a.x);
+    int y0 = static_cast<int>(triangle.a.y);
+    int x1 = static_cast<int>(triangle.b.x);
+    int y1 = static_cast<int>(triangle.b.y);
+    int x2 = static_cast<int>(triangle.c.x);
+    int y2 = static_cast<int>(triangle.c.y);
+
+    int min_x = std::min({x0, x1, x2});
+    int max_x = std::max({x0, x1, x2});
+    int min_y = std::min({y0, y1, y2});
+    int max_y = std::max({y0, y1, y2});
+
+    min_x = std::max({min_x, 0});
+    max_x = std::min({max_x, this->width - 1});
+    min_y = std::max({min_y, 0});
+    max_y = std::min({max_y, this->height - 1});
+
+    int firstTileX = min_x / tileSize;
+    int firstTileY = min_y / tileSize;
+    int lastTileX = max_x / tileSize;
+    int lastTileY = max_y / tileSize;
+
+    for (int tileY = firstTileY; tileY <= lastTileY; tileY++) {
+      for (int tileX = firstTileX; tileX <= lastTileX; tileX++) {
+        tileBins[totalTilesX * tileY + tileX].push_back(triangle);
+      }
+    }
+  }
+
+  // Multithreading
+  std::atomic<int> nextTile {0};
+
+  threadCount = std::min(threadCount, static_cast<unsigned int>(totalTiles));
+
+  std::vector<std::thread> workers;
+  for (int i = 0; i < threadCount; i++) {
+    workers.emplace_back([&]() {
+      while (true) {
+        int tileIndex = nextTile.fetch_add(1);
+
+        if (tileIndex >= totalTiles) {
+          break;
+        }
+
+        int tileX = tileIndex % totalTilesX;
+        int tileY = tileIndex / totalTilesX;
+        int tileMinX = tileX * tileSize;
+        int tileMinY = tileY * tileSize;
+        int tileMaxX = std::min(tileMinX + tileSize - 1, this->getWidth() - 1);
+        int tileMaxY = std::min(tileMinY + tileSize - 1, this->getHeight() - 1);
+        for (const RasterTriangle& triangle : tileBins[tileIndex]) {
+          drawTriangleTile(
+            triangle.a, triangle.b, triangle.c,
+            triangle.zA, triangle.zB, triangle.zC,
+            triangle.color,
+            tileMinX, tileMinY, tileMaxX, tileMaxY
+          );
+        }
+      }
+    });
+  }
+
+  for (std::thread& worker : workers) {
+    worker.join();
+  }
+
 }

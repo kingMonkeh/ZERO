@@ -5,7 +5,7 @@ class Framebuffer;
 class DebugOverlay {
 public:
     void update(float deltaTime);
-    void render(Framebuffer& framebuffer) const;
+    void render(Framebuffer& framebuffer, bool multiThreaded, unsigned int threadCount, int tileSize) const;
 
 private:
     float fpsTimer = 0.0f;

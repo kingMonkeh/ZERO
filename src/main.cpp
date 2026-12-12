@@ -1,5 +1,6 @@
 
 #include <SDL.h>
+#include <algorithm>
 #include <iostream>
 #include <vector>
 #include "Loading/STLLoader.h"
@@ -72,15 +73,19 @@ int main(int argc, char* argv[])
     Scene scene;
     scene.ambientLight = {white, 0.12f};
     scene.directionalLights.push_back({Vec3{0, 1, -1}.normalized(), white});
-    // scene.objects.push_back({createCube(), {0, 0, 5}, {toRadians(270.0f), toRadians(30.0f), 0}, {1.0f, 1.0f, 1.0f}, {{255, 0, 0}}});
-    // scene.objects.push_back({createCube(), {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 255, 0}}});
-    // scene.objects.push_back({createCube(), {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 0, 255}}});
-    // scene.objects.push_back({createSphere(), {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}, {255, 255, 0}});
+    scene.objects.push_back({createCube(), {0, 0, 5}, {toRadians(270.0f), toRadians(30.0f), 0}, {1.0f, 1.0f, 1.0f}, {{255, 0, 0}}});
+    scene.objects.push_back({createCube(), {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 255, 0}}});
+    scene.objects.push_back({createCube(), {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 0, 255}}});
+    scene.objects.push_back({createSphere(), {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}, {255, 255, 0}});
     scene.objects.push_back({loadBinarySTL(R"(C:\Users\gamer\Documents\GitHub\ZERO\porolick.stl)", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {{255, 0, 0}, 0.5f, 32.0f}});
 
     std::cout << "Framebuffer created: "
               << framebuffer.getWidth() << "x"
               << framebuffer.getHeight() << '\n';
+
+    int tileSize = 32;
+    bool multiThreaded = true;
+    unsigned int threadCount = 4;
 
     bool running = true;
     SDL_Event event;
@@ -89,8 +94,34 @@ int main(int argc, char* argv[])
 
     while (running) {
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT)
+            if (event.type == SDL_QUIT) {
                 running = false;
+            }
+
+            if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
+                switch (event.key.keysym.sym) {
+                    case SDLK_m:
+                        multiThreaded = !multiThreaded;
+                        break;
+
+                    case SDLK_PLUS:
+                    case SDLK_EQUALS:
+                        threadCount = std::min(32u, threadCount + 1);
+                        break;
+
+                    case SDLK_MINUS:
+                        threadCount = std::max(1u, threadCount - 1);
+                        break;
+                    
+                    case SDLK_LEFTBRACKET:
+                        tileSize = std::max(8, tileSize / 2);
+                        break;
+
+                    case SDLK_RIGHTBRACKET:
+                        tileSize = std::min(256, tileSize * 2);
+                        break;
+                }
+            }
         }
 
         // Compute delta time
@@ -130,6 +161,7 @@ int main(int argc, char* argv[])
         int colorPicker = 0;
         int culled = 0;
 
+        std::vector<RasterTriangle> rasterTriangles;
         for (const SceneObject& object : scene.objects) {
 
             const Mesh& mesh = object.mesh;
@@ -178,20 +210,32 @@ int main(int argc, char* argv[])
                     Vec2 p2_projected = camera.project(clippedTriangle.b, window_width, window_height);
                     Vec2 p3_projected = camera.project(clippedTriangle.c, window_width, window_height);
 
-                    framebuffer.drawTriangle(
-                        p1_projected, p2_projected, p3_projected, 
-                        clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z, finalColor
-                    );
-                    
+                    if (multiThreaded) {
+                        rasterTriangles.push_back({
+                            p1_projected, p2_projected, p3_projected,
+                            clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z,
+                            finalColor
+                        });
+                    }
+                    else {
+                        framebuffer.drawTriangle(
+                            p1_projected, p2_projected, p3_projected, 
+                            clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z, finalColor
+                        );
+                    }  
                 }
 
             }
 
         }
 
+        if (multiThreaded) {
+            framebuffer.drawTrianglesMultithreaded(rasterTriangles, tileSize, threadCount);
+        }
+
         // Compute Debug Stats
         debugOverlay.update(deltaTime);
-        debugOverlay.render(framebuffer);
+        debugOverlay.render(framebuffer, multiThreaded, threadCount, tileSize);
 
         // Display framebuffer
         SDL_UpdateTexture(

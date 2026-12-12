@@ -261,3 +261,22 @@ After implementing everything, our Poro model is shiny now!
 
 <img width="1587" height="881" alt="image" src="https://github.com/user-attachments/assets/71a2b803-146d-414d-b50d-3cd586b075b2" />
 
+**My app is too slow... Multithreading**
+
+As you can guess the renderer is not very fast. Currently we average around 30fps and in worst cases we get to 15fps. To fix this I've decided to implement multithreading in hopes of better performance.
+
+Idea 1: Give each thread its own triangle
+
+While this seems like a pretty reasonable choice, we realize it's not the best choice. The main reason is that when drawing two triangles, they may want to draw on the same pixel. In other words they might clobber each other's work. To fix this we could implement something like a mutex, but then that would mean that threads would have to wait on each other which isn't very efficient.
+
+Idea 2: Split the screen into sections, give each section its own thread
+
+We note in this approach, we successfully avoid threads clobbering each other's work since each thread has its own unique non overlapping section on the screen, so they could never touch each other's pixels. 
+
+What does a thread and a given tile need to know? The triangles that will fall into this tile specifically. Therefore instead of immediately drawing a triangle like before, we will instead compute which tiles it falls into and add the triangle to all those tile bins accordingly.
+
+Afterwards we spin up however many threads, each thread will continuously grab at whatever tiles remain. For a given tile, it can look at the tile bin for which triangles it needs to draw and draw them all.
+
+Here is a demo result! (I added some extra debugging info so we can see that's happening, MT stands for multithreading enabled)
+
+
