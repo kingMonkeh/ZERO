@@ -10,6 +10,18 @@ struct RasterTriangle {
   Color color;
 };
 
+struct RasterStats {
+  uint64_t pixelsTested = 0;
+  uint64_t pixelsCovered = 0;
+  uint64_t pixelsPassedDepth = 0;
+
+  void add(const RasterStats& other) {
+      pixelsTested += other.pixelsTested;
+      pixelsCovered += other.pixelsCovered;
+      pixelsPassedDepth += other.pixelsPassedDepth;
+  }
+};
+
 class Framebuffer {
   public:
     Framebuffer(int width, int height);
@@ -29,9 +41,10 @@ class Framebuffer {
         int tileMinX,
         int tileMinY,
         int tileMaxX,
-        int tileMaxY
+        int tileMaxY,
+        RasterStats& stats
     );
-    void drawTriangle(
+    RasterStats drawTriangle(
         const Vec2& a,
         const Vec2& b,
         const Vec2& c,
@@ -40,7 +53,7 @@ class Framebuffer {
         float zC,
         Color color
     );
-    void drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount);
+    RasterStats drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount);
 
   private:
     int width;

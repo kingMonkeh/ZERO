@@ -63,7 +63,8 @@ void Framebuffer::drawTriangleTile(
     int tileMinX,
     int tileMinY,
     int tileMaxX,
-    int tileMaxY
+    int tileMaxY,
+    RasterStats& stats
 ) {
   int x0 = static_cast<int>(a.x);
   int y0 = static_cast<int>(a.y);
@@ -105,6 +106,7 @@ void Framebuffer::drawTriangleTile(
     int sideCA = sideCARow;
 
     for (int x = min_x; x <= max_x; x++) {
+      stats.pixelsTested++;
       bool inside = false;
 
       // The point must be on the same side matching the orientation
@@ -116,6 +118,8 @@ void Framebuffer::drawTriangleTile(
       }
 
       if (inside) {
+        stats.pixelsCovered++;
+
         float alpha = static_cast<float>(sideBC) / orientation;
         float beta  = static_cast<float>(sideCA) / orientation;
         float gamma = static_cast<float>(sideAB) / orientation;
@@ -124,6 +128,8 @@ void Framebuffer::drawTriangleTile(
         
         int bufferIndex = y * width + x;
         if (depth < this->depthBuffer[bufferIndex]) {
+          stats.pixelsPassedDepth++;
+
           depthBuffer[bufferIndex] = depth;
           setPixel(x, y, color);
         }
@@ -140,7 +146,7 @@ void Framebuffer::drawTriangleTile(
   }
 }
 
-void Framebuffer::drawTriangle(
+RasterStats Framebuffer::drawTriangle(
     const Vec2& a,
     const Vec2& b,
     const Vec2& c,
@@ -149,13 +155,16 @@ void Framebuffer::drawTriangle(
     float zC,
     Color color
 ) {
+  RasterStats stats;
   drawTriangleTile(
     a, b, c, zA, zB, zC, color, 
-    0, 0, width - 1, height - 1
+    0, 0, width - 1, height - 1,
+    stats
   );
+  return stats;
 }
 
-void Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount) {
+RasterStats Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount) {
 
   int totalTilesX = (this->width + tileSize - 1) / tileSize;
   int totalTilesY = (this->height + tileSize - 1) / tileSize;
@@ -199,9 +208,12 @@ void Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>&
 
   threadCount = std::min(threadCount, static_cast<unsigned int>(totalTiles));
 
+  std::vector<RasterStats> workerStats(threadCount);
   std::vector<std::thread> workers;
   for (int i = 0; i < threadCount; i++) {
-    workers.emplace_back([&]() {
+    workers.emplace_back([&, i]() {
+      RasterStats& stats = workerStats[i];
+
       while (true) {
         int tileIndex = nextTile.fetch_add(1);
 
@@ -220,7 +232,8 @@ void Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>&
             triangle.a, triangle.b, triangle.c,
             triangle.zA, triangle.zB, triangle.zC,
             triangle.color,
-            tileMinX, tileMinY, tileMaxX, tileMaxY
+            tileMinX, tileMinY, tileMaxX, tileMaxY,
+            stats
           );
         }
       }
@@ -230,5 +243,13 @@ void Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>&
   for (std::thread& worker : workers) {
     worker.join();
   }
+
+  RasterStats totalStats;
+
+  for (const RasterStats& stats : workerStats) {
+    totalStats.add(stats);
+  }
+
+  return totalStats;
 
 }

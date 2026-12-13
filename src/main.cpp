@@ -1,6 +1,6 @@
-
 #include <SDL.h>
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <vector>
 #include "Loading/STLLoader.h"
@@ -13,6 +13,7 @@
 #include "Math/Vec3.h"
 #include "Math/Utils.h"
 #include "Rendering/Framebuffer.h"
+#include "Rendering/BenchmarkLogger.h"
 #include "Rendering/Camera.h"
 #include "Rendering/Clipping.h"
 #include "Rendering/Culling.h"
@@ -91,6 +92,7 @@ int main(int argc, char* argv[])
     SDL_Event event;
     Uint64 previousCounter = SDL_GetPerformanceCounter();
     DebugOverlay debugOverlay;
+    BenchmarkLogger benchmarkLogger;
 
     while (running) {
         while (SDL_PollEvent(&event)) {
@@ -102,6 +104,20 @@ int main(int argc, char* argv[])
                 switch (event.key.keysym.sym) {
                     case SDLK_m:
                         multiThreaded = !multiThreaded;
+                        break;
+
+                    case SDLK_b:
+                        if (benchmarkLogger.isRecording()) {
+                            benchmarkLogger.stopRecording();
+                        }
+                        else {
+                            auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::system_clock::now().time_since_epoch()
+                            ).count();
+
+                            std::string filename = "benchmarks/benchmark_" + std::to_string(timestamp) + ".csv";
+                            benchmarkLogger.startRecording(filename);
+                        }
                         break;
 
                     case SDLK_PLUS:
@@ -158,8 +174,8 @@ int main(int argc, char* argv[])
 
         framebuffer.clear(white);
 
-        int colorPicker = 0;
         int culled = 0;
+        int triangleCount = 0;
 
         std::vector<RasterTriangle> rasterTriangles;
         for (const SceneObject& object : scene.objects) {
@@ -206,31 +222,36 @@ int main(int argc, char* argv[])
                 std::vector<Triangle3D> clippedTriangles = clipTriangleAgainstNearPlane(cameraSpaceTriangle, camera.getNearPlane());
 
                 for (const Triangle3D& clippedTriangle : clippedTriangles) {
+                    triangleCount++;
                     Vec2 p1_projected = camera.project(clippedTriangle.a, window_width, window_height);
                     Vec2 p2_projected = camera.project(clippedTriangle.b, window_width, window_height);
                     Vec2 p3_projected = camera.project(clippedTriangle.c, window_width, window_height);
 
-                    if (multiThreaded) {
-                        rasterTriangles.push_back({
-                            p1_projected, p2_projected, p3_projected,
-                            clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z,
-                            finalColor
-                        });
-                    }
-                    else {
-                        framebuffer.drawTriangle(
-                            p1_projected, p2_projected, p3_projected, 
-                            clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z, finalColor
-                        );
-                    }  
+                    rasterTriangles.push_back({
+                        p1_projected, p2_projected, p3_projected,
+                        clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z,
+                        finalColor
+                    });
                 }
 
             }
 
         }
 
+        RasterStats rasterStats;
         if (multiThreaded) {
-            framebuffer.drawTrianglesMultithreaded(rasterTriangles, tileSize, threadCount);
+            rasterStats = framebuffer.drawTrianglesMultithreaded(rasterTriangles, tileSize, threadCount);
+        }
+        else {
+            for (const RasterTriangle& triangle : rasterTriangles) {
+                RasterStats triangleStats = framebuffer.drawTriangle(
+                    triangle.a, triangle.b, triangle.c,
+                    triangle.zA, triangle.zB, triangle.zC,
+                    triangle.color
+                );
+
+                rasterStats.add(triangleStats);
+            }
         }
 
         // Compute Debug Stats
@@ -248,6 +269,18 @@ int main(int argc, char* argv[])
         SDL_RenderClear(renderer);
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);
         SDL_RenderPresent(renderer);
+
+        if (benchmarkLogger.isRecording()) {
+            benchmarkLogger.recordFrame(
+                deltaTime * 1000.0f,
+                multiThreaded,
+                threadCount,
+                tileSize,
+                triangleCount,
+                culled,
+                rasterStats
+            );
+        }
     }
 
     SDL_DestroyTexture(texture);

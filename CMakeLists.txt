@@ -38,6 +38,7 @@ FetchContent_MakeAvailable(SDL2)
 add_executable(ZERO
     src/main.cpp
     src/Loading/STLLoader.cpp
+    src/Rendering/BenchmarkLogger.cpp
     src/Rendering/Camera.cpp
     src/Rendering/Clipping.cpp
     src/Rendering/Culling.cpp
