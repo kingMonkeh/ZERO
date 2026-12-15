@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
+#include "Benchmarking/BenchmarkScenes.h"
 #include "Loading/STLLoader.h"
 #include "Geometry/Cube.h"
 #include "Geometry/Mesh.h"
@@ -64,32 +65,18 @@ int main(int argc, char* argv[])
         window_height
     );
 
+    std::vector<BenchmarkScene> scenes = createBenchmarkScenes();
+    scenes.insert(scenes.begin(), createDefaultScene());
+    size_t activeSceneIndex = 0;
+    BenchmarkScene& activeScene = scenes[activeSceneIndex];
+
     Framebuffer framebuffer (window_width, window_height);
-
-    float cameraNearPlane = 0.1f;
-    Vec3 cameraPosition {3, 3, 0};
-    Vec3 cameraRotation {0, 0, 0};
-    Camera camera (90.0f, cameraNearPlane, cameraPosition, cameraRotation);
-
-    Color red = {255, 0, 0};
-    Color blue = {0, 255, 0};
-    Color green = {0, 0, 255};
-    Color white = {255, 255, 255};
-
-    Scene scene;
-    scene.ambientLight = {white, 0.12f};
-    scene.directionalLights.push_back({Vec3{0, 1, -1}.normalized(), white});
-    scene.objects.push_back({createCube(), {0, 0, 5}, {toRadians(270.0f), toRadians(30.0f), 0}, {1.0f, 1.0f, 1.0f}, {{255, 0, 0}}});
-    scene.objects.push_back({createCube(), {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 255, 0}}});
-    scene.objects.push_back({createCube(), {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 0, 255}}});
-    scene.objects.push_back({createSphere(), {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}, {255, 255, 0}});
-    scene.objects.push_back({loadBinarySTL("assets/porolick.stl", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {{255, 0, 0}, 0.5f, 32.0f}});
 
     std::cout << "Framebuffer created: "
               << framebuffer.getWidth() << "x"
               << framebuffer.getHeight() << '\n';
 
-    RenderConfig renderConfig {true, 4, 32};
+    RenderConfig renderConfig {true, 8, 64};
 
     bool running = true;
     SDL_Event event;
@@ -108,6 +95,9 @@ int main(int argc, char* argv[])
 
             if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
                 switch (event.key.keysym.sym) {
+                    case SDLK_n:
+                        activeSceneIndex = (activeSceneIndex + 1) % scenes.size();
+                        break;
                     case SDLK_m:
                         renderConfig.multiThreaded = !renderConfig.multiThreaded;
                         break;
@@ -148,6 +138,8 @@ int main(int argc, char* argv[])
             }
         }
 
+        BenchmarkScene& activeScene = scenes[activeSceneIndex];
+
         // Compute delta time
         Uint64 currentCounter = SDL_GetPerformanceCounter();
         float deltaTime = static_cast<float>(currentCounter - previousCounter) / SDL_GetPerformanceFrequency();
@@ -168,7 +160,7 @@ int main(int argc, char* argv[])
             movement = movement.normalized();
         }
 
-        camera.move(movement * 5.0f * deltaTime);
+        activeScene.camera.move(movement * 5.0f * deltaTime);
 
         Vec3 rotation{0, 0, 0};
         if (keyboardState[SDL_SCANCODE_I]) rotation.x -= 1;
@@ -176,9 +168,9 @@ int main(int argc, char* argv[])
         if (keyboardState[SDL_SCANCODE_J]) rotation.y -= 1;
         if (keyboardState[SDL_SCANCODE_L]) rotation.y += 1;
 
-        camera.rotateBy(rotation * 1.5f * deltaTime);
+        activeScene.camera.rotateBy(rotation * 1.5f * deltaTime);
 
-        RenderStats renderStats = renderScene(framebuffer, scene, camera, renderConfig);
+        RenderStats renderStats = renderScene(framebuffer, activeScene.scene, activeScene.camera, renderConfig);
 
         // Compute Debug Stats
         debugOverlay.update(deltaTime);

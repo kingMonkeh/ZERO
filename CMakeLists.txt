@@ -32,20 +32,44 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(SDL2)
 
 # --------------------------------
+# Shared
+# --------------------------------
+
+set(ZERO_RENDERER_SOURCES
+    src/Loading/STLLoader.cpp
+    src/Rendering/Camera.cpp
+    src/Rendering/Clipping.cpp
+    src/Rendering/Culling.cpp
+    src/Rendering/Framebuffer.cpp
+    src/Rendering/Renderer.cpp
+    src/Math/Vec3.cpp
+)
+
+# --------------------------------
 # ZERO Engine
 # --------------------------------
 
 add_executable(ZERO
     src/main.cpp
-    src/Loading/STLLoader.cpp
-    src/Rendering/Camera.cpp
-    src/Rendering/Clipping.cpp
-    src/Rendering/Culling.cpp
     src/Rendering/DebugOverlay.cpp
-    src/Rendering/Framebuffer.cpp
-    src/Rendering/Renderer.cpp
-    src/Math/Vec3.cpp
+    src/Benchmarking/BenchmarkScenes.cpp
+    ${ZERO_RENDERER_SOURCES}
 )
+
+# --------------------------------
+# ZERO Benchmark
+# --------------------------------
+
+add_executable(ZERO_Benchmark
+    src/Benchmarking/BenchmarkMain.cpp
+    src/Benchmarking/BenchmarkRunner.cpp
+    src/Benchmarking/BenchmarkScenes.cpp
+    ${ZERO_RENDERER_SOURCES}
+)
+
+# --------------------------------
+# Benchmark Instrumentation
+# --------------------------------
 
 option(ENABLE_BENCHMARKING "Enable benchmark instrumentation and logging" OFF)
 

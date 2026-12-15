@@ -4,6 +4,7 @@
 
 `ENABLE_BENCHMARKING` defaults to `OFF`, it records extra stats like triangles and pixels, useful for seeing work done but has performance overhead.
 
+Debug Build
 ```
 cmake -S . -B build -DENABLE_BENCHMARKING=OFF
 
@@ -12,6 +13,20 @@ cmake -S . -B build -DENABLE_BENCHMARKING=ON
 cmake --build build --config Debug
 
 .\build\Debug\ZERO.exe
+```
+
+Release Build
+```
+cmake -S . -B build -DENABLE_BENCHMARKING=OFF
+
+cmake -S . -B build -DENABLE_BENCHMARKING=ON
+
+cmake --build build --config Release
+
+.\build\Release\ZERO.exe
+
+.\build\Release\ZERO_Benchmark.exe
+
 ```
 
 <h2 style="display:inline; margin-bottom: 2rem;">My Learning</h2>
@@ -296,5 +311,17 @@ Attempt #1 (Failed):
 Build a benchmarker that measures a bunch of stats every frame and writes them to some file. Implemented a keybind B to begin recording to log file and click B again to stop recording. While this worked, it had felt too tightly coupled to my rasterizer, i.e. i was literaly just inject line upon line into the renderer. Also benchmarking itself has its own overhead that I hadn't thought about which was making me tweak out. Also, repeatability??? I'm just walking around and seeing the benchmark logs. We need something a bit more standardized. While what I have built is definitely useful for seeing stats, it is not exactly what we need if our main goal is merely testing performance.
 
 Attempt #2:
+
+Clearly as I moved the camera myself, it made it hard to reproduce. Instead what if I just kept my camera still? But then how would I test far vs close? Well just make more static scenes, each representing a specific type of scenario. This is the intuition behind our second approach. Imagine we had some sort of benchmark runner, which accepted a list of multithreading settings and a list of scenes to render. It would just try every combination of the two, i.e. render each scene with each rendering config one by one and record the results to a file. This way every config renders the same thing, and we are able to fairly compare the performance of each config. For measurements, we will mainly just count frame time and compute statistics off of it.
+
+Test Scene #1: Many Objects
+
+Test Scene #2: High Poly (Poro model has around ~2000 triangles)
+
+Test Scene #3: Close Up
+
+After running benchmarking stats for them all, the results can be seen under `benchmarks/benchmark_1.csv`
+
+Observing the results we can see that multithreading in general gives substantially faster rendering times. It is interesting to note that more threads does not automatically mean faster, as we can see the frame times begin to plateau with 16 threads. In the best case we can see upwards of x2.51 speed up in FPS. In general it seems as though 8 threads with tile size 64x64 seems to be performing well.
 
 
