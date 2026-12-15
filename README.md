@@ -316,12 +316,16 @@ Clearly as I moved the camera myself, it made it hard to reproduce. Instead what
 
 Test Scene #1: Many Objects
 
+<img width="1601" height="932" alt="Screenshot 2026-12-15 140849" src="https://github.com/user-attachments/assets/32c127f5-edf1-443a-94d9-e3c53532328b" />
+
 Test Scene #2: High Poly (Poro model has around ~2000 triangles)
 
-Test Scene #3: Close Up
+<img width="1597" height="933" alt="Screenshot 2026-12-15 142031" src="https://github.com/user-attachments/assets/12d38535-8418-47e0-af91-229081c9e189" />
+
+Test Scene #3: Close Up (Looks goofy)
+
+<img width="1601" height="942" alt="Screenshot 2026-12-15 142057" src="https://github.com/user-attachments/assets/c4a1d7f9-069b-4c31-9371-5f8bc227dff9" />
 
 After running benchmarking stats for them all, the results can be seen under `benchmarks/benchmark_1.csv`
 
 Observing the results we can see that multithreading in general gives substantially faster rendering times. It is interesting to note that more threads does not automatically mean faster, as we can see the frame times begin to plateau with 16 threads. In the best case we can see upwards of x2.51 speed up in FPS. In general it seems as though 8 threads with tile size 64x64 seems to be performing well.
-
-
