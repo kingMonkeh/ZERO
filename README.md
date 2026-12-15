@@ -2,11 +2,17 @@
 
 **Local Development Build Commands**
 
-cmake -S . -B build
+`ENABLE_BENCHMARKING` defaults to `OFF`, it records extra stats like triangles and pixels, useful for seeing work done but has performance overhead.
+
+```
+cmake -S . -B build -DENABLE_BENCHMARKING=OFF
+
+cmake -S . -B build -DENABLE_BENCHMARKING=ON
 
 cmake --build build --config Debug
 
 .\build\Debug\ZERO.exe
+```
 
 <h2 style="display:inline; margin-bottom: 2rem;">My Learning</h2>
 
@@ -280,5 +286,15 @@ Afterwards we spin up however many threads, each thread will continuously grab a
 Here is a demo result! (I added some extra debugging info so we can see that's happening, MT stands for multithreading enabled)
 
 https://github.com/user-attachments/assets/377bdaba-4821-4418-9113-c4a35befb63e
+
+**I hate benchmarking...**
+
+From the video we can see that our framerate remains relatively stable at 30fps regardless of how many pixels we render which is a good sign. But how goood is it compared to our baseline? To this end I took it upon myself to implement some benchmarking.
+
+Attempt #1 (Failed):
+
+Build a benchmarker that measures a bunch of stats every frame and writes them to some file. Implemented a keybind B to begin recording to log file and click B again to stop recording. While this worked, it had felt too tightly coupled to my rasterizer, i.e. i was literaly just inject line upon line into the renderer. Also benchmarking itself has its own overhead that I hadn't thought about which was making me tweak out. Also, repeatability??? I'm just walking around and seeing the benchmark logs. We need something a bit more standardized. While what I have built is definitely useful for seeing stats, it is not exactly what we need if our main goal is merely testing performance.
+
+Attempt #2:
 
 

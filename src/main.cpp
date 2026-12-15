@@ -1,6 +1,10 @@
+#ifdef ENABLE_BENCHMARKING
+#include <chrono>
+#include "Rendering/BenchmarkLogger.h"
+#endif
+
 #include <SDL.h>
 #include <algorithm>
-#include <chrono>
 #include <iostream>
 #include <vector>
 #include "Loading/STLLoader.h"
@@ -13,7 +17,6 @@
 #include "Math/Vec3.h"
 #include "Math/Utils.h"
 #include "Rendering/Framebuffer.h"
-#include "Rendering/BenchmarkLogger.h"
 #include "Rendering/Camera.h"
 #include "Rendering/Clipping.h"
 #include "Rendering/Culling.h"
@@ -78,7 +81,7 @@ int main(int argc, char* argv[])
     scene.objects.push_back({createCube(), {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 255, 0}}});
     scene.objects.push_back({createCube(), {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 0, 255}}});
     scene.objects.push_back({createSphere(), {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}, {255, 255, 0}});
-    scene.objects.push_back({loadBinarySTL(R"(C:\Users\gamer\Documents\GitHub\ZERO\porolick.stl)", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {{255, 0, 0}, 0.5f, 32.0f}});
+    scene.objects.push_back({loadBinarySTL("assets/porolick.stl", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {{255, 0, 0}, 0.5f, 32.0f}});
 
     std::cout << "Framebuffer created: "
               << framebuffer.getWidth() << "x"
@@ -92,7 +95,10 @@ int main(int argc, char* argv[])
     SDL_Event event;
     Uint64 previousCounter = SDL_GetPerformanceCounter();
     DebugOverlay debugOverlay;
+
+    #ifdef ENABLE_BENCHMARKING
     BenchmarkLogger benchmarkLogger;
+    #endif
 
     while (running) {
         while (SDL_PollEvent(&event)) {
@@ -106,6 +112,7 @@ int main(int argc, char* argv[])
                         multiThreaded = !multiThreaded;
                         break;
 
+                    #ifdef ENABLE_BENCHMARKING
                     case SDLK_b:
                         if (benchmarkLogger.isRecording()) {
                             benchmarkLogger.stopRecording();
@@ -119,6 +126,7 @@ int main(int argc, char* argv[])
                             benchmarkLogger.startRecording(filename);
                         }
                         break;
+                    #endif
 
                     case SDLK_PLUS:
                     case SDLK_EQUALS:
@@ -270,6 +278,7 @@ int main(int argc, char* argv[])
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);
         SDL_RenderPresent(renderer);
 
+        #ifdef ENABLE_BENCHMARKING
         if (benchmarkLogger.isRecording()) {
             benchmarkLogger.recordFrame(
                 deltaTime * 1000.0f,
@@ -281,6 +290,7 @@ int main(int argc, char* argv[])
                 rasterStats
             );
         }
+        #endif
     }
 
     SDL_DestroyTexture(texture);

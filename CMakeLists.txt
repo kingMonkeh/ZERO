@@ -38,7 +38,6 @@ FetchContent_MakeAvailable(SDL2)
 add_executable(ZERO
     src/main.cpp
     src/Loading/STLLoader.cpp
-    src/Rendering/BenchmarkLogger.cpp
     src/Rendering/Camera.cpp
     src/Rendering/Clipping.cpp
     src/Rendering/Culling.cpp
@@ -46,6 +45,16 @@ add_executable(ZERO
     src/Rendering/Framebuffer.cpp
     src/Math/Vec3.cpp
 )
+
+option(ENABLE_BENCHMARKING "Enable benchmark instrumentation and logging" OFF)
+
+if(ENABLE_BENCHMARKING)
+    target_sources(ZERO PRIVATE
+        src/Rendering/BenchmarkLogger.cpp
+    )
+
+    target_compile_definitions(ZERO PRIVATE ENABLE_BENCHMARKING)
+endif()
 
 # Link SDL2
 if(TARGET SDL2::SDL2main)

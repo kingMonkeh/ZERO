@@ -106,7 +106,9 @@ void Framebuffer::drawTriangleTile(
     int sideCA = sideCARow;
 
     for (int x = min_x; x <= max_x; x++) {
+      #ifdef ENABLE_BENCHMARKING
       stats.pixelsTested++;
+      #endif
       bool inside = false;
 
       // The point must be on the same side matching the orientation
@@ -118,7 +120,9 @@ void Framebuffer::drawTriangleTile(
       }
 
       if (inside) {
+        #ifdef ENABLE_BENCHMARKING
         stats.pixelsCovered++;
+        #endif
 
         float alpha = static_cast<float>(sideBC) / orientation;
         float beta  = static_cast<float>(sideCA) / orientation;
@@ -128,7 +132,9 @@ void Framebuffer::drawTriangleTile(
         
         int bufferIndex = y * width + x;
         if (depth < this->depthBuffer[bufferIndex]) {
+          #ifdef ENABLE_BENCHMARKING
           stats.pixelsPassedDepth++;
+          #endif
 
           depthBuffer[bufferIndex] = depth;
           setPixel(x, y, color);
