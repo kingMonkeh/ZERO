@@ -21,6 +21,8 @@
 #include "Rendering/Clipping.h"
 #include "Rendering/Culling.h"
 #include "Rendering/DebugOverlay.h"
+#include "Rendering/Renderer.h"
+#include "Rendering/RenderConfig.h"
 #include "Rendering/Lighting/Lambertian.h"
 
 int main(int argc, char* argv[])
@@ -87,9 +89,7 @@ int main(int argc, char* argv[])
               << framebuffer.getWidth() << "x"
               << framebuffer.getHeight() << '\n';
 
-    int tileSize = 32;
-    bool multiThreaded = true;
-    unsigned int threadCount = 4;
+    RenderConfig renderConfig {true, 4, 32};
 
     bool running = true;
     SDL_Event event;
@@ -109,7 +109,7 @@ int main(int argc, char* argv[])
             if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
                 switch (event.key.keysym.sym) {
                     case SDLK_m:
-                        multiThreaded = !multiThreaded;
+                        renderConfig.multiThreaded = !renderConfig.multiThreaded;
                         break;
 
                     #ifdef ENABLE_BENCHMARKING
@@ -130,19 +130,19 @@ int main(int argc, char* argv[])
 
                     case SDLK_PLUS:
                     case SDLK_EQUALS:
-                        threadCount = std::min(32u, threadCount + 1);
+                        renderConfig.threadCount = std::min(32u, renderConfig.threadCount + 1);
                         break;
 
                     case SDLK_MINUS:
-                        threadCount = std::max(1u, threadCount - 1);
+                        renderConfig.threadCount = std::max(1u, renderConfig.threadCount - 1);
                         break;
                     
                     case SDLK_LEFTBRACKET:
-                        tileSize = std::max(8, tileSize / 2);
+                        renderConfig.tileSize = std::max(8, renderConfig.tileSize / 2);
                         break;
 
                     case SDLK_RIGHTBRACKET:
-                        tileSize = std::min(256, tileSize * 2);
+                        renderConfig.tileSize = std::min(256, renderConfig.tileSize * 2);
                         break;
                 }
             }
@@ -178,93 +178,11 @@ int main(int argc, char* argv[])
 
         camera.rotateBy(rotation * 1.5f * deltaTime);
 
-        // Render scene
-
-        framebuffer.clear(white);
-
-        int culled = 0;
-        int triangleCount = 0;
-
-        std::vector<RasterTriangle> rasterTriangles;
-        for (const SceneObject& object : scene.objects) {
-
-            const Mesh& mesh = object.mesh;
-            std::vector<Vec3> transformedVertices;
-
-            for (const Vec3& vertex : mesh.vertices) {
-                Vec3 scaled = scale(vertex, object.scale);
-                Vec3 rotated = rotateX(scaled, object.rotation.x);
-                rotated = rotateY(rotated, object.rotation.y);
-                rotated = rotateZ(rotated, object.rotation.z);
-                Vec3 translated = translate(rotated, object.position);
-                transformedVertices.push_back(translated);
-            }
-
-            for (const Triangle& triangle : mesh.triangles) {
-
-                const Vec3& a = transformedVertices[triangle.a];
-                const Vec3& b = transformedVertices[triangle.b];
-                const Vec3& c = transformedVertices[triangle.c];
-
-                Triangle3D worldSpaceTriangle {a, b, c};
-
-                Triangle3D cameraSpaceTriangle {
-                    camera.worldToCamera(a),
-                    camera.worldToCamera(b),
-                    camera.worldToCamera(c)
-                };
-
-                // Back-face culling - {0, 0, 0} represents camera position after worldToCamera transformation
-                if (isBackFacing(cameraSpaceTriangle.a, cameraSpaceTriangle.b, cameraSpaceTriangle.c, {0, 0, 0})) {
-                    culled++;
-                    continue;
-                }
-
-                // Lighting
-                Vec3 normal = worldSpaceTriangle.getNormal();
-                Vec3 triangleSurfaceCenter = worldSpaceTriangle.getMiddle();
-                Vec3 cameraDirection = (camera.getPosition() - triangleSurfaceCenter).normalized();
-                LightingResult lighting = calculateIllumination(normal, cameraDirection, object.material, scene);
-                Color finalColor = applyIllumination(object.material.albedo, lighting);
-
-                std::vector<Triangle3D> clippedTriangles = clipTriangleAgainstNearPlane(cameraSpaceTriangle, camera.getNearPlane());
-
-                for (const Triangle3D& clippedTriangle : clippedTriangles) {
-                    triangleCount++;
-                    Vec2 p1_projected = camera.project(clippedTriangle.a, window_width, window_height);
-                    Vec2 p2_projected = camera.project(clippedTriangle.b, window_width, window_height);
-                    Vec2 p3_projected = camera.project(clippedTriangle.c, window_width, window_height);
-
-                    rasterTriangles.push_back({
-                        p1_projected, p2_projected, p3_projected,
-                        clippedTriangle.a.z, clippedTriangle.b.z, clippedTriangle.c.z,
-                        finalColor
-                    });
-                }
-
-            }
-
-        }
-
-        RasterStats rasterStats;
-        if (multiThreaded) {
-            rasterStats = framebuffer.drawTrianglesMultithreaded(rasterTriangles, tileSize, threadCount);
-        }
-        else {
-            for (const RasterTriangle& triangle : rasterTriangles) {
-                RasterStats triangleStats = framebuffer.drawTriangle(
-                    triangle.a, triangle.b, triangle.c,
-                    triangle.zA, triangle.zB, triangle.zC,
-                    triangle.color
-                );
-
-                rasterStats.add(triangleStats);
-            }
-        }
+        RenderStats renderStats = renderScene(framebuffer, scene, camera, renderConfig);
 
         // Compute Debug Stats
         debugOverlay.update(deltaTime);
-        debugOverlay.render(framebuffer, multiThreaded, threadCount, tileSize);
+        debugOverlay.render(framebuffer, renderConfig.multiThreaded, renderConfig.threadCount, renderConfig.tileSize);
 
         // Display framebuffer
         SDL_UpdateTexture(
@@ -282,12 +200,12 @@ int main(int argc, char* argv[])
         if (benchmarkLogger.isRecording()) {
             benchmarkLogger.recordFrame(
                 deltaTime * 1000.0f,
-                multiThreaded,
-                threadCount,
-                tileSize,
-                triangleCount,
-                culled,
-                rasterStats
+                renderConfig.multiThreaded,
+                renderConfig.threadCount,
+                renderConfig.tileSize,
+                renderStats.triangleCount,
+                renderStats.culledCount,
+                renderStats.rasterStats
             );
         }
         #endif

@@ -2,6 +2,7 @@
 
 #include "../Math/Vec2.h"
 #include "Color.h"
+#include <cstdint>
 #include <vector>
 
 struct RasterTriangle {

@@ -43,6 +43,7 @@ add_executable(ZERO
     src/Rendering/Culling.cpp
     src/Rendering/DebugOverlay.cpp
     src/Rendering/Framebuffer.cpp
+    src/Rendering/Renderer.cpp
     src/Math/Vec3.cpp
 )
 

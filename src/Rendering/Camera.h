@@ -11,8 +11,8 @@ class Camera {
     Vec3 worldToCamera(const Vec3& worldPoint) const;
     void move(const Vec3& localMovement);
     void rotateBy(const Vec3& rotationDelta);
-    float getNearPlane();
-    Vec3 getPosition();
+    float getNearPlane() const;
+    Vec3 getPosition() const;
 
   private:
     float fov;
