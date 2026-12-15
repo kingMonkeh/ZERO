@@ -1,5 +1,7 @@
 # ZERO
 
+![Repo views](https://komarev.com/ghpvc/?username=kingMonkeh-ZERO&label=Repo%20views&color=blue&style=flat)
+
 **Local Development Build Commands**
 
 `ENABLE_BENCHMARKING` defaults to `OFF`, it records extra stats like triangles and pixels, useful for seeing work done but has performance overhead.
