@@ -21,6 +21,10 @@ set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
 
+if(EMSCRIPTEN)
+    set(SDL_PTHREADS ON CACHE BOOL "" FORCE)
+endif()
+
 # Download SDL2
 FetchContent_Declare(
     SDL2
@@ -55,6 +59,26 @@ add_executable(ZERO
     src/Benchmarking/BenchmarkScenes.cpp
     ${ZERO_RENDERER_SOURCES}
 )
+
+if(EMSCRIPTEN)
+    set_target_properties(ZERO PROPERTIES
+        SUFFIX ".html"
+    )
+    target_compile_options(ZERO PRIVATE 
+        -fexceptions
+        -pthread
+    )
+    target_link_options(ZERO PRIVATE 
+        -fexceptions
+        -pthread
+        "--preload-file"
+        "${CMAKE_SOURCE_DIR}/assets@/assets"
+        "-sALLOW_MEMORY_GROWTH=1"
+        "-sINITIAL_MEMORY=134217728"
+        "-sPTHREAD_POOL_SIZE=8"
+        "-sPTHREADS_DEBUG=1"
+    )
+endif()
 
 # --------------------------------
 # ZERO Benchmark

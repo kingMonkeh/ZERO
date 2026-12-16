@@ -21,13 +21,26 @@ Release Build
 ```
 cmake -S . -B build -DENABLE_BENCHMARKING=OFF
 
-cmake -S . -B build -DENABLE_BENCHMARKING=ON
-
 cmake --build build --config Release
 
 .\build\Release\ZERO.exe
 
 .\build\Release\ZERO_Benchmark.exe
+
+```
+
+Enscripten WebASM Build
+
+```
+cd emsdk
+
+emsdk_env.bat
+
+emcmake cmake -S . -B build-wasm -G Ninja
+
+cmake --build build-wasm
+
+emrun --no_browser --port 8000 build-wasm/ZERO.html
 
 ```
 
