@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>ZERO</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+
+      /* The canvas MUST be CSS-sized so SDL's Emscripten backend treats it as
+         externally sized and tracks browser/iframe resizes. No border/padding
+         or mouse coordinates will be off. */
+      canvas#canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        border: 0;
+        outline: none;
+        background: #000;
+      }
+
+      #loading {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #888;
+        font-family: system-ui, sans-serif;
+        font-size: 14px;
+        letter-spacing: 0.1em;
+        user-select: none;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">Loading&hellip;</div>
+    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+
+    <script type="text/javascript">
+      var Module = {
+        canvas: (function () {
+          return document.getElementById('canvas');
+        })(),
+        // Route all engine output to devtools only; keep the page clean.
+        print: function () {
+          console.log.apply(console, arguments);
+        },
+        printErr: function () {
+          console.error.apply(console, arguments);
+        },
+        onRuntimeInitialized: function () {
+          var loading = document.getElementById('loading');
+          if (loading && loading.parentNode) {
+            loading.parentNode.removeChild(loading);
+          }
+        }
+      };
+    </script>
+    {{{ SCRIPT }}}
+  </body>
+</html>

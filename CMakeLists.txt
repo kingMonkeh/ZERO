@@ -71,12 +71,18 @@ if(EMSCRIPTEN)
     target_link_options(ZERO PRIVATE 
         -fexceptions
         -pthread
+        "--shell-file"
+        "${CMAKE_SOURCE_DIR}/web/shell.html"
         "--preload-file"
         "${CMAKE_SOURCE_DIR}/assets@/assets"
         "-sALLOW_MEMORY_GROWTH=1"
         "-sINITIAL_MEMORY=134217728"
         "-sPTHREAD_POOL_SIZE=8"
         "-sPTHREADS_DEBUG=1"
+    )
+    # Relink when the custom shell template changes.
+    set_property(TARGET ZERO APPEND PROPERTY LINK_DEPENDS
+        "${CMAKE_SOURCE_DIR}/web/shell.html"
     )
 endif()
 

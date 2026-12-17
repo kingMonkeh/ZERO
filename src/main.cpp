@@ -104,7 +104,9 @@ void mainLoop (void* arg) {
             app->running = false;
         }
 
-        if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+        if (event.type == SDL_WINDOWEVENT &&
+            (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+             event.window.event == SDL_WINDOWEVENT_RESIZED)) {
             resizeApp(app, event.window.data1, event.window.data2);
         }
 
@@ -209,9 +211,9 @@ void mainLoop (void* arg) {
     if (benchmarkLogger.isRecording()) {
         benchmarkLogger.recordFrame(
             deltaTime * 1000.0f,
-            renderConfig.multiThreaded,
-            renderConfig.threadCount,
-            renderConfig.tileSize,
+            app->renderConfig.multiThreaded,
+            app->renderConfig.threadCount,
+            app->renderConfig.tileSize,
             renderStats.triangleCount,
             renderStats.culledCount,
             renderStats.rasterStats
