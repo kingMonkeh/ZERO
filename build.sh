@@ -4,7 +4,8 @@ set -e
 uv tool install cmake
 export PATH="$HOME/.local/bin:$PATH"
 
-if [ ! -d emsdk/.git ]; then
+if [ ! -f emsdk/emsdk ]; then
+  rm -rf emsdk
   git clone --depth 1 https://github.com/emscripten-core/emsdk.git
 fi
 ./emsdk/emsdk install latest
