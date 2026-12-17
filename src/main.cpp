@@ -75,6 +75,25 @@ struct AppState {
     }
 };
 
+void resizeApp (AppState* app, int width, int height) {
+    if (width <= 0 || height <= 0) return;
+
+    SDL_Texture* newTexture = SDL_CreateTexture(
+        app->renderer,
+        SDL_PIXELFORMAT_RGB24,
+        SDL_TEXTUREACCESS_STREAMING,
+        width,
+        height
+    );
+
+    SDL_DestroyTexture(app->texture);
+    app->texture = newTexture;
+
+    app->windowWidth = width;
+    app->windowHeight = height;
+    app->framebuffer = Framebuffer(width, height);
+}
+
 void mainLoop (void* arg) {
     AppState* app = static_cast<AppState*>(arg);
 
@@ -83,6 +102,10 @@ void mainLoop (void* arg) {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) {
             app->running = false;
+        }
+
+        if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+            resizeApp(app, event.window.data1, event.window.data2);
         }
 
         if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
@@ -213,7 +236,7 @@ int main(int argc, char* argv[])
         SDL_WINDOWPOS_CENTERED,
         window_width,
         window_height,
-        SDL_WINDOW_SHOWN
+        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
     );
 
     if (!window) {
