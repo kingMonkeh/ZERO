@@ -77,7 +77,7 @@ if(EMSCRIPTEN)
         "${CMAKE_SOURCE_DIR}/assets@/assets"
         "-sALLOW_MEMORY_GROWTH=1"
         "-sINITIAL_MEMORY=134217728"
-        "-sPTHREAD_POOL_SIZE=8"
+        "-sPTHREAD_POOL_SIZE=16"
         "-sPTHREADS_DEBUG=1"
     )
     # Relink when the custom shell template changes.

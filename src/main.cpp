@@ -137,7 +137,7 @@ void mainLoop (void* arg) {
 
                 case SDLK_PLUS:
                 case SDLK_EQUALS:
-                    app->renderConfig.threadCount = std::min(32u, app->renderConfig.threadCount + 1);
+                    app->renderConfig.threadCount = std::min(16u, app->renderConfig.threadCount + 1);
                     break;
 
                 case SDLK_MINUS:
