@@ -45,10 +45,27 @@
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 
     <script type="text/javascript">
+      var canvasEl = document.getElementById('canvas');
+
+      // Keep the canvas backing resolution (its width/height attributes) equal
+      // to its CSS layout size. SDL's Emscripten backend watches the backing
+      // size, not the CSS box, so without this the engine renders at a stale,
+      // undersized resolution that gets stretched to fill the iframe. Changing
+      // the attributes makes SDL emit a window-resize event, which the engine's
+      // existing resizeApp() handler picks up to realloc the framebuffer.
+      function syncCanvasSize() {
+        var rect = canvasEl.getBoundingClientRect();
+        var w = Math.round(rect.width) || canvasEl.clientWidth;
+        var h = Math.round(rect.height) || canvasEl.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        if (canvasEl.width !== w || canvasEl.height !== h) {
+          canvasEl.width = w;
+          canvasEl.height = h;
+        }
+      }
+
       var Module = {
-        canvas: (function () {
-          return document.getElementById('canvas');
-        })(),
+        canvas: canvasEl,
         // Route all engine output to devtools only; keep the page clean.
         print: function () {
           console.log.apply(console, arguments);
@@ -61,6 +78,15 @@
           if (loading && loading.parentNode) {
             loading.parentNode.removeChild(loading);
           }
+
+          syncCanvasSize();
+
+          if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(syncCanvasSize).observe(canvasEl);
+          }
+          // Fallbacks for browsers/scenarios where the observer misses a reflow.
+          window.addEventListener('resize', syncCanvasSize);
+          window.addEventListener('orientationchange', syncCanvasSize);
         }
       };
     </script>
