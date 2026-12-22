@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdint>
 #include "../External/json.hpp"
-#include "../Geometry/Mesh.h"
+#include "../Geometry/Model.h"
 
 struct GLBData {
   nlohmann::json json;
@@ -14,5 +14,5 @@ struct GLBData {
 class GLBLoader {
   public:
     static GLBData load(const std::string& filepath);
-    static std::vector<Mesh> loadMeshes(const GLBData& data);
+    static Model loadModel(const GLBData& data);
 };

@@ -270,19 +270,6 @@ int main(int argc, char* argv[])
         texture
     );
 
-    GLBData model = GLBLoader::load("assets/Greedent_no_berries.glb");
-
-    std::cout << "Meshes: "
-            << model.json["meshes"].size() << '\n';
-
-    std::cout << "Materials: "
-            << model.json["materials"].size() << '\n';
-
-    std::cout << "Binary size: "
-            << model.binary.size() << " bytes\n";
-
-    std::cout << model.json["meshes"];
-
     #ifdef __EMSCRIPTEN__
         emscripten_set_main_loop_arg(
             mainLoop,

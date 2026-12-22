@@ -47,6 +47,7 @@ set(ZERO_RENDERER_SOURCES
     src/Rendering/Culling.cpp
     src/Rendering/Framebuffer.cpp
     src/Rendering/Renderer.cpp
+    src/Math/Mat4.cpp
     src/Math/Vec3.cpp
 )
 

@@ -5,7 +5,9 @@
 #include <stdexcept>
 #include <cstring>
 #include <vector>
-#include "../Geometry/Mesh.h"
+#include <utility>
+#include "../Math/Mat4.h"
+#include "../Math/Transform.h"
 
 struct GLBHeader {
     uint32_t magic;
@@ -144,20 +146,31 @@ static std::vector<Vec3> loadVertices(
     const auto& accessor =
         data.json["accessors"][accessorIndex];
 
+    int bufferViewIndex = accessor["bufferView"];
+
+    const auto& bufferView =
+        data.json["bufferViews"][bufferViewIndex];
+
     int count = accessor["count"];
+
+    int stride = bufferView.value(
+        "byteStride",
+        3 * static_cast<int>(sizeof(float))
+    );
 
     const uint8_t* ptr =
         getAccessorData(data, accessorIndex);
 
     std::vector<Vec3> vertices;
+    vertices.reserve(count);
 
     for (int i = 0; i < count; i++) {
         float position[3];
 
         std::memcpy(
             position,
-            ptr + i * 3 * sizeof(float),
-            3 * sizeof(float)
+            ptr + i * stride,
+            sizeof(position)
         );
 
         vertices.push_back({
@@ -248,30 +261,189 @@ static std::vector<Triangle> loadTriangles(
     return triangles;
 }
 
-std::vector<Mesh> GLBLoader::loadMeshes (const GLBData& data) {
-    std::vector<Mesh> meshes;
+static Mat4 getNodeTransform(const nlohmann::json& node) {
+    // glTF can provide a complete 4x4 matrix.
+    if (node.contains("matrix")) {
+        Mat4 result = Mat4::identity();
 
-    for (const auto& jsonMesh : data.json["meshes"]) {
+        const auto& matrix = node["matrix"];
 
+        // glTF stores matrices in column-major order.
+        // Our Mat4 uses m[row][column].
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 4; col++) {
+                result.m[row][col] = matrix[col * 4 + row];
+            }
+        }
+
+        return result;
+    }
+
+    // Otherwise, read translation, rotation and scale.
+    auto translation = node.value(
+        "translation",
+        std::vector<float>{0, 0, 0}
+    );
+
+    auto rotation = node.value(
+        "rotation",
+        std::vector<float>{0, 0, 0, 1}
+    );
+
+    auto scale = node.value(
+        "scale",
+        std::vector<float>{1, 1, 1}
+    );
+
+    float x = rotation[0];
+    float y = rotation[1];
+    float z = rotation[2];
+    float w = rotation[3];
+
+    // Convert the glTF quaternion into a rotation matrix.
+    Mat4 rotationMatrix = Mat4::identity();
+
+    rotationMatrix.m[0][0] = 1 - 2 * (y * y + z * z);
+    rotationMatrix.m[0][1] = 2 * (x * y - z * w);
+    rotationMatrix.m[0][2] = 2 * (x * z + y * w);
+
+    rotationMatrix.m[1][0] = 2 * (x * y + z * w);
+    rotationMatrix.m[1][1] = 1 - 2 * (x * x + z * z);
+    rotationMatrix.m[1][2] = 2 * (y * z - x * w);
+
+    rotationMatrix.m[2][0] = 2 * (x * z - y * w);
+    rotationMatrix.m[2][1] = 2 * (y * z + x * w);
+    rotationMatrix.m[2][2] = 1 - 2 * (x * x + y * y);
+
+    Vec3 position{
+        translation[0],
+        translation[1],
+        translation[2]
+    };
+
+    Vec3 scaleAmount{
+        scale[0],
+        scale[1],
+        scale[2]
+    };
+
+    return translationMatrix(position)
+         * rotationMatrix
+         * scaleMatrix(scaleAmount);
+}
+
+static void loadNode(
+    const GLBData& data,
+    int nodeIndex,
+    const Mat4& parentTransform,
+    Model& model
+) {
+    const auto& node = data.json["nodes"][nodeIndex];
+
+    // Calculate this node's world transformation.
+    Mat4 localTransform = getNodeTransform(node);
+
+    Mat4 worldTransform =
+        parentTransform * localTransform;
+
+    // Does this node contain a mesh?
+    if (node.contains("mesh")) {
+        int meshIndex = node["mesh"];
+
+        const auto& jsonMesh =
+            data.json["meshes"][meshIndex];
+
+        // A mesh can contain multiple primitives.
         for (const auto& primitive : jsonMesh["primitives"]) {
+            // We currently only support triangle primitives.
+            int mode = primitive.value("mode", 4);
 
-            Mesh mesh;
+            if (mode != 4) {
+                throw std::runtime_error(
+                    "Unsupported GLB primitive mode"
+                );
+            }
+
+            MeshInstance instance;
 
             int vertexAccessor =
                 primitive["attributes"]["POSITION"];
 
-            int triangleAccessor =
-                primitive["indices"];
-
-            mesh.vertices =
+            instance.mesh.vertices =
                 loadVertices(data, vertexAccessor);
 
-            mesh.triangles =
-                loadTriangles(data, triangleAccessor);
+            if (primitive.contains("indices")) {
+                int triangleAccessor = primitive["indices"];
 
-            meshes.push_back(mesh);
+                instance.mesh.triangles =
+                    loadTriangles(data, triangleAccessor);
+            }
+            else {
+                // glTF allows primitives without an index accessor.
+                // In that case, vertices are already sequential.
+                const auto& vertices = instance.mesh.vertices;
+
+                for (int i = 0; i + 2 < vertices.size(); i += 3) {
+                    instance.mesh.triangles.push_back({
+                        i,
+                        i + 1,
+                        i + 2
+                    });
+                }
+            }
+
+            // Bake the accumulated node transformation into
+            // every vertex.
+            for (Vec3& vertex : instance.mesh.vertices) {
+                vertex = worldTransform.transformPoint(vertex);
+            }
+
+            model.meshes.push_back(std::move(instance));
         }
     }
 
-    return meshes;
+    // Recursively load this node's children.
+    if (node.contains("children")) {
+        for (int childIndex : node["children"]) {
+            loadNode(
+                data,
+                childIndex,
+                worldTransform,
+                model
+            );
+        }
+    }
+}
+
+Model GLBLoader::loadModel(const GLBData& data) {
+    Model model;
+
+    model.position = {0, 0, 0};
+    model.rotation = {0, 0, 0};
+    model.scale = {1, 1, 1};
+
+    // Find the default scene.
+    int sceneIndex = data.json.value("scene", 0);
+
+    if (!data.json.contains("scenes") ||
+        sceneIndex >= data.json["scenes"].size()) {
+        throw std::runtime_error("Invalid GLB scene");
+    }
+
+    const auto& scene = data.json["scenes"][sceneIndex];
+
+    // Begin traversal with an identity parent transformation.
+    Mat4 identity = Mat4::identity();
+
+    // Load every root node.
+    for (int nodeIndex : scene["nodes"]) {
+        loadNode(
+            data,
+            nodeIndex,
+            identity,
+            model
+        );
+    }
+
+    return model;
 }

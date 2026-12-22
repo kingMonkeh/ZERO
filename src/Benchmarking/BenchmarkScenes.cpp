@@ -2,6 +2,7 @@
 
 #include "../Geometry/Cube.h"
 #include "../Geometry/Sphere.h"
+#include "../Loading/GLBLoader.h"
 #include "../Loading/STLLoader.h"
 #include "../Math/Utils.h"
 #include <utility>
@@ -115,7 +116,13 @@ BenchmarkScene createDefaultScene() {
     scene.objects.push_back(Model{{MeshInstance{createCube(), {{0, 255, 0}}}}, {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}});
     scene.objects.push_back(Model{{MeshInstance{createCube(), {{0, 0, 255}}}}, {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}});
     scene.objects.push_back(Model{{MeshInstance{createSphere(), {{255, 255, 0}}}}, {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}});
-    scene.objects.push_back(Model{{MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32.0f}}}, {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}});
+    scene.objects.push_back(Model{{MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32.0f}}}, {10, -5, 25}, {toRadians(270.0f), toRadians(210.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}});
+    
+    Model greedent = GLBLoader::loadModel(GLBLoader::load("assets/Greedent_no_berries.glb"));
+    greedent.position = {-11, -5, 20};
+    greedent.rotation = {toRadians(0.0f), toRadians(140.0f), toRadians(0.0f)};
+    greedent.scale = {10.0f, 10.0f, 10.0f};
+    scene.objects.push_back(greedent);
 
     float cameraNearPlane = 0.1f;
     Vec3 cameraPosition {3, 3, 0};

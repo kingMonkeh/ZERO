@@ -344,3 +344,29 @@ Test Scene #3: Close Up (Looks goofy)
 After running benchmarking stats for them all, the results can be seen under `benchmarks/benchmark_1.csv`
 
 Observing the results we can see that multithreading in general gives substantially faster rendering times. It is interesting to note that more threads does not automatically mean faster, as we can see the frame times begin to plateau with 16 threads. In the best case we can see upwards of x2.51 speed up in FPS. In general it seems as though 8 threads with tile size 64x64 seems to be performing well.
+
+**My models look strange?**
+
+Currently my Poro model is completely red, the reason for this is that I am manually assigning a base color to each triangle. But the reality is that the model file I load in should contain information about the coloring of the triangles. Sadly my current Poro model doesn't support this since it's an STL file meant for 3D printers that don't really care about coloring. Thus I have decided to switch to .glb files, these contain both the triangle information as well as textures. Textures are basically flat 2D images, and our goal will be to map the 2D images onto the triangle to figure out how to color the model correctly.
+
+To this end we have to build a .glb loader to convert a .glb file into our internal 3D model system. One thing I ended up having to do was refactor our current SceneObject implementation since for a .glb model, it can be comprised of multiple "meshes" (collections of triangles + materials). Then the file tells you how to assemble the "meshes" with respect to one another via a node tree. The problem is that my current SceneObject implementation assumed that a model only had 1 mesh, so now I have switched to a Model object that can be comprised of multiple MeshInstances (Triangles + Material). Thus the GLBLoader will take the .glb file and assemble the model using the "meshes" + node tree and create a Model instance for our renderer.
+
+**Detour: Quaternions (A good evil)**
+
+I may or may not have mentioned this, but the way I currently apply transformations to models is by using a separate function for each operation. For rotations I currently use basic Euler angles. But .glb use something called quaternions, which is this numbering system that is comprised of a scalar and 3 imaginary numbers, and through some voodoo like math, you can represent rotations in 3D space using it. Rather than applying quaternion rotations directly to every vertex, we can convert them into rotation matrices.
+
+**Rabbit Hole: Transformation Matrices**
+
+You might wonder why we would do this. Currently, for every vertex of a model, I individually apply scaling, rotation around the X, Y and Z axes, and translation. This means that for a model containing 100,000 vertices, I am performing the exact same sequence of transformations 100,000 times, potentially recalculating the same trig functions each time.
+
+Instead of doing this we can instead do the operations 
+
+`M = S * Rx * Ry * Rz * T`
+
+Where `M` is the final transformation matrix, `Rx, Ry, Rz` are the rotation matrices for each axes respectively, and `T` is the translation matrix. I.e. represent each original individual transformation as a matrix, and then we can chain them together to get our final result. That is, we can compute such a matrix once, and then just multiply it by every vertex that we want to apply all these transformations to! You would think implementing this would produce a meaninful optimization, it doesn't really... We still have to do matrix multiplication for this point, and matrices do take some effort to compute as well. Overall no significant change.
+
+The main reason we did this is to support our .glb loader since it must deal with recursive transformations. Essentially it tells you how to assemble the triangles together via a node tree. Each node in the tree tells you how to transform the triangles with respect to the parent nodes positioning. This means before we would have to keep a list of all applied transformations, and reapply them as we went deeper into the tree. Instead using this matrix method, we can just accumulate a matrix and don't have to keep recomputing individual transformations. This will also be useful later on for other things, but that is a later issue since the refactor would be too large.
+
+
+
+

@@ -28,6 +28,8 @@ RenderStats renderScene(
 
     for (const Model& object : scene.objects) {
 
+        Mat4 transformMatrix = createTransformMatrix(object.position, object.rotation, object.scale);
+
         for (const MeshInstance& meshInstance : object.meshes) {
 
             const Mesh& mesh = meshInstance.mesh;
@@ -35,12 +37,8 @@ RenderStats renderScene(
             transformedVertices.reserve(mesh.vertices.size());
 
             for (const Vec3& vertex : mesh.vertices) {
-                Vec3 scaled = scale(vertex, object.scale);
-                Vec3 rotated = rotateX(scaled, object.rotation.x);
-                rotated = rotateY(rotated, object.rotation.y);
-                rotated = rotateZ(rotated, object.rotation.z);
-                Vec3 translated = translate(rotated, object.position);
-                transformedVertices.push_back(translated);
+                Vec3 translated = transformMatrix.transformPoint(vertex);
+                transformedVertices.push_back(translated);   
             }
 
             for (const Triangle& triangle : mesh.triangles) {
