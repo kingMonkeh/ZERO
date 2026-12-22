@@ -1,13 +1,9 @@
 #pragma once
 
 #include "Mesh.h"
-#include "../Math/Vec3.h"
 #include "../Rendering/Material.h"
 
-struct SceneObject {
+struct MeshInstance {
     Mesh mesh;
-    Vec3 position;
-    Vec3 rotation;
-    Vec3 scale;
     Material material;
 };

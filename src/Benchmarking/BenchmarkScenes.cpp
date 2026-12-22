@@ -17,8 +17,8 @@ std::vector<BenchmarkScene> createBenchmarkScenes () {
 
   for (int x = -10; x <= 10; x++) {
     for (int y = -10; y <= 10; y++) {
-      SceneObject object;
-      object.mesh = createCube();
+      Model object;
+      object.meshes = {MeshInstance{createCube(), {{255, 0, 0}}}};
       object.position = {
           static_cast<float>(x) * 3.0f,
           static_cast<float>(y) * 3.0f,
@@ -26,7 +26,6 @@ std::vector<BenchmarkScene> createBenchmarkScenes () {
       };
       object.rotation = {0, 0, 0};
       object.scale = {1, 1, 1};
-      object.material = {{255, 0, 0}};
       manyObjectsScene.objects.push_back(std::move(object));
     }
   }
@@ -49,8 +48,8 @@ std::vector<BenchmarkScene> createBenchmarkScenes () {
   highPolygonScene.ambientLight = {white, 0.12f};
   highPolygonScene.directionalLights.push_back({Vec3{0, 1, -1}.normalized(), white});
 
-  SceneObject highPolygonObject;
-  highPolygonObject.mesh = loadBinarySTL("assets/porolick.stl", true);
+  Model highPolygonObject;
+  highPolygonObject.meshes = {MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32.0f}}};
   highPolygonObject.position = {0, 0, 25};
   highPolygonObject.rotation = {
     toRadians(270.0f),
@@ -58,7 +57,6 @@ std::vector<BenchmarkScene> createBenchmarkScenes () {
     0
   };
   highPolygonObject.scale = {0.15f, 0.15f, 0.15f};
-  highPolygonObject.material = {{255, 0, 0}, 0.5f, 32.0f};
   highPolygonScene.objects.push_back(std::move(highPolygonObject));
 
   Camera highPolygonCamera(
@@ -80,12 +78,11 @@ std::vector<BenchmarkScene> createBenchmarkScenes () {
   largeObjectsScene.ambientLight = {white, 0.12f};
   largeObjectsScene.directionalLights.push_back({Vec3{0, 1, -1}.normalized(), white});
 
-  SceneObject largeSphereObject;
-  largeSphereObject.mesh = createSphere();
+  Model largeSphereObject;
+  largeSphereObject.meshes = {MeshInstance{createSphere(), {{255, 255, 0}}}};
   largeSphereObject.position = {0, 0, 7};
   largeSphereObject.rotation = {0, 0, 0};
   largeSphereObject.scale = {10, 5, 5};
-  largeSphereObject.material = {{255, 255, 0}};
   largeObjectsScene.objects.push_back(std::move(largeSphereObject));
 
   Camera largeObjectsCamera(
@@ -114,11 +111,11 @@ BenchmarkScene createDefaultScene() {
     Scene scene;
     scene.ambientLight = {white, 0.12f};
     scene.directionalLights.push_back({Vec3{0, 1, -1}.normalized(), white});
-    scene.objects.push_back({createCube(), {0, 0, 5}, {toRadians(270.0f), toRadians(30.0f), 0}, {1.0f, 1.0f, 1.0f}, {{255, 0, 0}}});
-    scene.objects.push_back({createCube(), {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 255, 0}}});
-    scene.objects.push_back({createCube(), {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}, {{0, 0, 255}}});
-    scene.objects.push_back({createSphere(), {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}, {255, 255, 0}});
-    scene.objects.push_back({loadBinarySTL("assets/porolick.stl", true), {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}, {{255, 0, 0}, 0.5f, 32.0f}});
+    scene.objects.push_back(Model{{MeshInstance{createCube(), {{255, 0, 0}}}}, {0, 0, 5}, {toRadians(270.0f), toRadians(30.0f), 0}, {1.0f, 1.0f, 1.0f}});
+    scene.objects.push_back(Model{{MeshInstance{createCube(), {{0, 255, 0}}}}, {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}});
+    scene.objects.push_back(Model{{MeshInstance{createCube(), {{0, 0, 255}}}}, {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}});
+    scene.objects.push_back(Model{{MeshInstance{createSphere(), {{255, 255, 0}}}}, {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}});
+    scene.objects.push_back(Model{{MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32.0f}}}, {0, 0, 25}, {toRadians(270.0f), toRadians(180.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}});
 
     float cameraNearPlane = 0.1f;
     Vec3 cameraPosition {3, 3, 0};

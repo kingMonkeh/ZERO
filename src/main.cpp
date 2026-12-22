@@ -12,11 +12,12 @@
 #include <iostream>
 #include <vector>
 #include "Benchmarking/BenchmarkScenes.h"
+#include "Loading/GLBLoader.h"
 #include "Loading/STLLoader.h"
 #include "Geometry/Cube.h"
 #include "Geometry/Mesh.h"
 #include "Geometry/Scene.h"
-#include "Geometry/SceneObject.h"
+#include "Geometry/MeshInstance.h"
 #include "Geometry/Sphere.h"
 #include "Math/Transform.h"
 #include "Math/Vec3.h"
@@ -268,6 +269,19 @@ int main(int argc, char* argv[])
         renderer,
         texture
     );
+
+    GLBData model = GLBLoader::load("assets/Greedent_no_berries.glb");
+
+    std::cout << "Meshes: "
+            << model.json["meshes"].size() << '\n';
+
+    std::cout << "Materials: "
+            << model.json["materials"].size() << '\n';
+
+    std::cout << "Binary size: "
+            << model.binary.size() << " bytes\n";
+
+    std::cout << model.json["meshes"];
 
     #ifdef __EMSCRIPTEN__
         emscripten_set_main_loop_arg(

@@ -2,11 +2,11 @@
 
 #include <vector>
 
-#include "SceneObject.h"
+#include "Model.h"
 #include "../Rendering/Lighting/Lighting.h"
 
 struct Scene {
-    std::vector<SceneObject> objects;
+    std::vector<Model> objects;
     std::vector<DirectionalLight> directionalLights;
     AmbientLight ambientLight;
 };
