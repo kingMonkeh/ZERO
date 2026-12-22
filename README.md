@@ -367,6 +367,11 @@ Where `M` is the final transformation matrix, `Rx, Ry, Rz` are the rotation matr
 
 The main reason we did this is to support our .glb loader since it must deal with recursive transformations. Essentially it tells you how to assemble the triangles together via a node tree. Each node in the tree tells you how to transform the triangles with respect to the parent nodes positioning. This means before we would have to keep a list of all applied transformations, and reapply them as we went deeper into the tree. Instead using this matrix method, we can just accumulate a matrix and don't have to keep recomputing individual transformations. This will also be useful later on for other things, but that is a later issue since the refactor would be too large.
 
+After extracting just the geometry so far and manually assembling the triangles, we have constructed our new test model, which is the Pokemon Greedent! Note that I have given it default color white for now, we will work on texture mapping next to actually read textures from the .glb file and use it to color our Greedent.
+
+<img width="1592" height="932" alt="Screenshot 2026-12-22 151218" src="https://github.com/user-attachments/assets/dc984d53-7d06-4dfd-b08e-4b4b1b2fa36f" />
+
+
 
 
 
