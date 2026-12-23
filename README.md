@@ -371,7 +371,25 @@ After extracting just the geometry so far and manually assembling the triangles,
 
 <img width="1592" height="932" alt="Screenshot 2026-12-22 151218" src="https://github.com/user-attachments/assets/dc984d53-7d06-4dfd-b08e-4b4b1b2fa36f" />
 
+**UV Coordinates + Texture Mapping**
 
+Now that we have loaded our Greedent model geometry, we now figure out how to color it correctly. Within the .glb file there are textures, which in essence are 2D images. So we have some triangles and some 2D images, how exactly are we supposed to use them to obtain coloring? The way most renderers deal with this is called UV coordinates. In really simple terms, for every triangle we want to render, we just place that entire triangle somewhere on the 2D texture image, and it will gain the colors of whatever area it landed on. More formally, each vertex will be assigned a corresponding UV coordinate, which is essentially a 2D normalized coordinate in the 2D texture, and for every 3D triangle, there will be a corresponding UV triangle in the texture. Use the UV triangle to determine the coloring of the 3D triangle.
+
+In simple terms, we follow the 4 step process:
+
+1. Take a pixel in the triangle
+
+2. Figure out its corresponding UV coordinate
+
+3. Look up the corresponding color in the texture
+
+4. Use that color to shade our pixel
+
+Let us think about Step 2. Every 3D vertex has its corresponding UV coord. Remember way back when where we did near plane clipping? Yeah we have to fix that to also interpolate new UV coords when we clip against the near plane, it follows the same linear interpolation math as before. Now we have all of our triangles in 3D space and 2D projected space along with their UV coords, how do we actually figure out the UV coord of a specific pixel? Well it turns out we can reuse our old depth interpolation math to determine the 3D barycentric coordinates from the 2D barycentric coordianates, which will give us  perspective correct UV coords in our texture.
+
+Suppose after performing Step 1 and Step 2, we get UV coords that result in non integer texture xy values, such as `x = 1.3` and `y = 2.5`? Obviously our pixels are integers only, so which pixel should we choose in this case? This is the question of sampling, the basic approach we are going to use is called nearest pixel which is how it sounds. Other more sophisticated methods include bilinear where you take a blend of all the neighboring pixels, weighing how much to take from each via distance.
+
+After that we have the correct color and we can apply our shading, after a bunch of refactoring and voodoo math we have our result!
 
 
 

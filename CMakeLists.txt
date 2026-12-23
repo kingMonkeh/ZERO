@@ -40,6 +40,7 @@ FetchContent_MakeAvailable(SDL2)
 # --------------------------------
 
 set(ZERO_RENDERER_SOURCES
+    src/External/stb_image.cpp
     src/Loading/GLBLoader.cpp
     src/Loading/STLLoader.cpp
     src/Rendering/Camera.cpp

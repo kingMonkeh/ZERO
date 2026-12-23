@@ -53,25 +53,19 @@ static int edgeFunction(
 }
 
 void Framebuffer::drawTriangleTile(
-    const Vec2& a,
-    const Vec2& b,
-    const Vec2& c,
-    float zA,
-    float zB,
-    float zC,
-    Color color,
+    const RasterTriangle& triangle,
     int tileMinX,
     int tileMinY,
     int tileMaxX,
     int tileMaxY,
     RasterStats& stats
 ) {
-  int x0 = static_cast<int>(a.x);
-  int y0 = static_cast<int>(a.y);
-  int x1 = static_cast<int>(b.x);
-  int y1 = static_cast<int>(b.y);
-  int x2 = static_cast<int>(c.x);
-  int y2 = static_cast<int>(c.y);
+  int x0 = static_cast<int>(triangle.a.x);
+  int y0 = static_cast<int>(triangle.a.y);
+  int x1 = static_cast<int>(triangle.b.x);
+  int y1 = static_cast<int>(triangle.b.y);
+  int x2 = static_cast<int>(triangle.c.x);
+  int y2 = static_cast<int>(triangle.c.y);
 
   int min_x = std::min({x0, x1, x2});
   int max_x = std::max({x0, x1, x2});
@@ -128,7 +122,7 @@ void Framebuffer::drawTriangleTile(
         float beta  = static_cast<float>(sideCA) / orientation;
         float gamma = static_cast<float>(sideAB) / orientation;
 
-        float depth = 1.0f / (alpha / zA + beta / zB + gamma / zC);
+        float depth = 1.0f / (alpha / triangle.zA + beta / triangle.zB + gamma / triangle.zC);
         
         int bufferIndex = y * width + x;
         if (depth < this->depthBuffer[bufferIndex]) {
@@ -136,8 +130,21 @@ void Framebuffer::drawTriangleTile(
           stats.pixelsPassedDepth++;
           #endif
 
+          float lambdaA = alpha * depth / triangle.zA;
+          float lambdaB = beta * depth / triangle.zB;
+          float lambdaC = gamma * depth / triangle.zC;
+
+          Vec2 uv = triangle.uvA * lambdaA + triangle.uvB * lambdaB + triangle.uvC * lambdaC;
+
+          Color baseColor = triangle.albedo;
+          if (triangle.texture != nullptr) {
+            baseColor = triangle.texture->sampleNearest(uv.x, uv.y);
+          }
+
+          Color finalColor = applyIllumination(baseColor, triangle.lighting);
+
           depthBuffer[bufferIndex] = depth;
-          setPixel(x, y, color);
+          setPixel(x, y, finalColor);
         }
       }
 
@@ -152,18 +159,10 @@ void Framebuffer::drawTriangleTile(
   }
 }
 
-RasterStats Framebuffer::drawTriangle(
-    const Vec2& a,
-    const Vec2& b,
-    const Vec2& c,
-    float zA,
-    float zB,
-    float zC,
-    Color color
-) {
+RasterStats Framebuffer::drawTriangle(const RasterTriangle& triangle) {
   RasterStats stats;
   drawTriangleTile(
-    a, b, c, zA, zB, zC, color, 
+    triangle,
     0, 0, width - 1, height - 1,
     stats
   );
@@ -235,9 +234,7 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTri
         int tileMaxY = std::min(tileMinY + tileSize - 1, this->getHeight() - 1);
         for (const RasterTriangle& triangle : tileBins[tileIndex]) {
           drawTriangleTile(
-            triangle.a, triangle.b, triangle.c,
-            triangle.zA, triangle.zB, triangle.zC,
-            triangle.color,
+            triangle,
             tileMinX, tileMinY, tileMaxX, tileMaxY,
             stats
           );

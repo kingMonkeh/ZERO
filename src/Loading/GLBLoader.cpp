@@ -6,6 +6,7 @@
 #include <cstring>
 #include <vector>
 #include <utility>
+#include "../External/stb_image.h"
 #include "../Math/Mat4.h"
 #include "../Math/Transform.h"
 
@@ -181,6 +182,134 @@ static std::vector<Vec3> loadVertices(
     }
 
     return vertices;
+}
+
+static std::vector<Vec2> loadUVs(
+    const GLBData& data,
+    int accessorIndex
+) {
+    const auto& accessor =
+        data.json["accessors"][accessorIndex];
+
+    int bufferViewIndex = accessor["bufferView"];
+
+    const auto& bufferView =
+        data.json["bufferViews"][bufferViewIndex];
+
+    int count = accessor["count"];
+
+    int stride = bufferView.value(
+        "byteStride",
+        2 * static_cast<int>(sizeof(float))
+    );
+
+    const uint8_t* ptr =
+        getAccessorData(data, accessorIndex);
+
+    std::vector<Vec2> uvs;
+    uvs.reserve(count);
+
+    for (int i = 0; i < count; i++) {
+        float uv[2];
+
+        std::memcpy(
+            uv,
+            ptr + i * stride,
+            sizeof(uv)
+        );
+
+        uvs.push_back({
+            uv[0],
+            uv[1]
+        });
+    }
+
+    return uvs;
+}
+
+static Texture loadTexture(
+    const GLBData& data,
+    int textureIndex
+) {
+    // Find the texture.
+    const auto& texture =
+        data.json["textures"][textureIndex];
+
+    // Find the image referenced by the texture.
+    int imageIndex = texture["source"];
+
+    const auto& image =
+        data.json["images"][imageIndex];
+
+    // Find where the image is stored in the binary chunk.
+    int bufferViewIndex = image["bufferView"];
+
+    const auto& bufferView =
+        data.json["bufferViews"][bufferViewIndex];
+
+    int offset = bufferView.value("byteOffset", 0);
+    int length = bufferView["byteLength"];
+
+    const uint8_t* ptr =
+        data.binary.data() + offset;
+
+    // Decode the image into raw RGBA pixels.
+    int width, height, channels;
+
+    stbi_uc* pixels = stbi_load_from_memory(
+        ptr,
+        length,
+        &width,
+        &height,
+        &channels,
+        4
+    );
+
+    if (!pixels) {
+        throw std::runtime_error(
+            "Failed to decode GLB texture"
+        );
+    }
+
+    Texture result;
+
+    result.width = width;
+    result.height = height;
+
+    result.pixels.assign(
+        pixels,
+        pixels + width * height * 4
+    );
+
+    // Free stb's temporary allocation.
+    stbi_image_free(pixels);
+
+    return result;
+}
+
+static Material loadMaterial(
+    const GLBData& data,
+    int materialIndex
+) {
+    Material material;
+
+    const auto& jsonMaterial =
+        data.json["materials"][materialIndex];
+
+    if (jsonMaterial.contains("pbrMetallicRoughness")) {
+        const auto& pbr =
+            jsonMaterial["pbrMetallicRoughness"];
+
+        if (pbr.contains("baseColorTexture")) {
+            int textureIndex =
+                pbr["baseColorTexture"]["index"];
+
+            material.texture =
+                loadTexture(data, textureIndex);
+        }
+    }
+
+    return material;
 }
 
 static std::vector<Triangle> loadTriangles(
@@ -371,6 +500,21 @@ static void loadNode(
 
             instance.mesh.vertices =
                 loadVertices(data, vertexAccessor);
+
+            if (primitive["attributes"].contains("TEXCOORD_0")) {
+                int uvAccessor =
+                    primitive["attributes"]["TEXCOORD_0"];
+
+                instance.mesh.uvs =
+                    loadUVs(data, uvAccessor);
+            }
+
+            if (primitive.contains("material")) {
+                int materialIndex = primitive["material"];
+
+                instance.material =
+                    loadMaterial(data, materialIndex);
+            }
 
             if (primitive.contains("indices")) {
                 int triangleAccessor = primitive["indices"];

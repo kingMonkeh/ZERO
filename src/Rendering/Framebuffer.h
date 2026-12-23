@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Math/Vec2.h"
+#include "Lighting/Lambertian.h"
 #include "Color.h"
 #include <cstdint>
 #include <vector>
@@ -8,7 +9,10 @@
 struct RasterTriangle {
   Vec2 a, b, c;
   float zA, zB, zC;
-  Color color;
+  Vec2 uvA, uvB, uvC;
+  Color albedo;
+  const Texture* texture;
+  LightingResult lighting;
 };
 
 struct RasterStats {
@@ -32,28 +36,14 @@ class Framebuffer {
     int getHeight() const;
     const Color* getPixels() const;
     void drawTriangleTile(
-        const Vec2& a,
-        const Vec2& b,
-        const Vec2& c,
-        float zA,
-        float zB,
-        float zC,
-        Color color,
+        const RasterTriangle& triangle,
         int tileMinX,
         int tileMinY,
         int tileMaxX,
         int tileMaxY,
         RasterStats& stats
     );
-    RasterStats drawTriangle(
-        const Vec2& a,
-        const Vec2& b,
-        const Vec2& c,
-        float zA,
-        float zB,
-        float zC,
-        Color color
-    );
+    RasterStats drawTriangle(const RasterTriangle& triangle);
     RasterStats drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount);
 
   private:
