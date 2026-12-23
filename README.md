@@ -391,5 +391,6 @@ Suppose after performing Step 1 and Step 2, we get UV coords that result in non 
 
 After that we have the correct color and we can apply our shading, after a bunch of refactoring and voodoo math we have our result!
 
+<img width="1593" height="932" alt="Screenshot 2026-12-23 183337" src="https://github.com/user-attachments/assets/e6c57d98-cf67-46f1-82d0-a2a0b3ff66f1" />
 
 
