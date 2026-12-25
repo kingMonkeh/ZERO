@@ -32,6 +32,8 @@
 #include "Rendering/Lighting/Lambertian.h"
 #include "Rendering/Lighting/ShadingContext.h"
 
+constexpr unsigned int MAX_THREADS = 16;
+
 struct AppState {
     int windowWidth;
     int windowHeight;
@@ -68,7 +70,7 @@ struct AppState {
           renderer(sdlRenderer),
           texture(sdlTexture),
           scenes(createBenchmarkScenes()),
-          framebuffer(width, height),
+          framebuffer(width, height, MAX_THREADS),
           previousCounter(SDL_GetPerformanceCounter())
     {
         std::cout << "Framebuffer created: " << framebuffer.getWidth() << "x" << framebuffer.getHeight() << '\n';
@@ -91,7 +93,7 @@ void resizeApp (AppState* app, int width, int height) {
 
     app->windowWidth = width;
     app->windowHeight = height;
-    app->framebuffer = Framebuffer(width, height);
+    app->framebuffer.resize(width, height);
 }
 
 void mainLoop (void* arg) {
@@ -141,7 +143,7 @@ void mainLoop (void* arg) {
 
                 case SDLK_PLUS:
                 case SDLK_EQUALS:
-                    app->renderConfig.threadCount = std::min(16u, app->renderConfig.threadCount + 1);
+                    app->renderConfig.threadCount = std::min(MAX_THREADS, app->renderConfig.threadCount + 1);
                     break;
 
                 case SDLK_MINUS:

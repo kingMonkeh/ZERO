@@ -3,6 +3,7 @@
 #include "../Math/Vec2.h"
 #include "Lighting/Lambertian.h"
 #include "Lighting/ShadingContext.h"
+#include "ThreadPool.h"
 #include "Color.h"
 #include <cstdint>
 #include <vector>
@@ -31,7 +32,7 @@ struct RasterStats {
 
 class Framebuffer {
   public:
-    Framebuffer(int width, int height);
+    Framebuffer(int width, int height, unsigned int maxThreads);
     void setPixel(int x, int y, Color color);
     void clear(Color color);
     int getWidth() const;
@@ -48,10 +49,12 @@ class Framebuffer {
     );
     RasterStats drawTriangle(const RasterTriangle& triangle, const ShadingContext& shadingContext);
     RasterStats drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount, const ShadingContext& shadingContext);
+    void resize (int width, int height);
 
   private:
     int width;
     int height;
     std::vector<Color> pixels;
     std::vector<float> depthBuffer;
+    ThreadPool threadPool;
 };

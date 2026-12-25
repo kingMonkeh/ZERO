@@ -72,7 +72,7 @@ std::vector<RenderConfig> BenchmarkRunner::createConfigurations () const {
 void BenchmarkRunner::runScene(const BenchmarkScene& benchmarkScene, const RenderConfig& config, std::ofstream& output) {
     const int width = 1280;
     const int height = 720;
-    Framebuffer framebuffer (width, height);
+    Framebuffer framebuffer (width, height, config.threadCount);
 
     for (int i = 0; i < warmupFrames; i++) {
         renderScene(framebuffer, benchmarkScene.scene, benchmarkScene.camera, config);

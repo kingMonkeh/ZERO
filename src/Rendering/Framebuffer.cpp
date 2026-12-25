@@ -1,14 +1,14 @@
 #include <algorithm>
 #include <atomic>
 #include <limits>
-#include <thread>
 #include "Framebuffer.h"
 
-Framebuffer::Framebuffer(int width, int height) : 
+Framebuffer::Framebuffer(int width, int height, unsigned int maxThreads) : 
   width(width), 
   height(height), 
   pixels(width * height),
-  depthBuffer(width * height, std::numeric_limits<float>::infinity()) {}
+  depthBuffer(width * height, std::numeric_limits<float>::infinity()),
+  threadPool(maxThreads) {}
 
 void Framebuffer::setPixel(int x, int y, Color color) {
   if (x < 0 || x >= this->width || y < 0 || y >= this->height) {
@@ -225,12 +225,12 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (
   // Multithreading
   std::atomic<int> nextTile {0};
 
-  threadCount = std::min(threadCount, static_cast<unsigned int>(totalTiles));
+  threadCount = std::min({threadCount, threadPool.getThreadCount(), static_cast<unsigned int>(totalTiles)});
 
   std::vector<RasterStats> workerStats(threadCount);
-  std::vector<std::thread> workers;
+
   for (int i = 0; i < threadCount; i++) {
-    workers.emplace_back([&, i]() {
+    threadPool.enqueue([&, i]() {
       RasterStats& stats = workerStats[i];
 
       while (true) {
@@ -259,9 +259,7 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (
     });
   }
 
-  for (std::thread& worker : workers) {
-    worker.join();
-  }
+  threadPool.wait();
 
   RasterStats totalStats;
 
@@ -271,4 +269,14 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (
 
   return totalStats;
 
+}
+
+void Framebuffer::resize(int width, int height) {
+  this->width = width;
+  this->height = height;
+
+  pixels.resize(width * height);
+  depthBuffer.resize(width * height, std::numeric_limits<float>::infinity());
+
+  clear(Color{});
 }
