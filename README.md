@@ -399,6 +399,6 @@ Currently we compute shading per triangle, so all pixels in the same triangle sh
 
 After doing everything we get the following result
 
-
+<img width="1597" height="895" alt="Screenshot 2026-12-24 202943" src="https://github.com/user-attachments/assets/2efb6874-0b4b-4fa4-8481-4204d40931a2" />
 
 We can see that our framerate has hit new lows 😭
