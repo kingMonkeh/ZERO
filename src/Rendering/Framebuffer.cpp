@@ -142,11 +142,10 @@ void Framebuffer::drawTriangleTile(
             baseColor = triangle.material->texture->sampleNearest(uv.x, uv.y);
           }
 
-          Vec3 normal = (triangle.normalA * lambdaA + triangle.normalB * lambdaB + triangle.normalC * lambdaC).normalized();
-          Vec3 worldPosition = triangle.worldA * lambdaA + triangle.worldB * lambdaB + triangle.worldC * lambdaC;
-
           LightingResult lighting = triangle.lighting;
           if (shadingContext.mode == ShadingMode::Phong) {
+            Vec3 normal = (triangle.normalA * lambdaA + triangle.normalB * lambdaB + triangle.normalC * lambdaC).normalized();
+            Vec3 worldPosition = triangle.worldA * lambdaA + triangle.worldB * lambdaB + triangle.worldC * lambdaC;
             Vec3 cameraDirection = (shadingContext.cameraPosition - worldPosition).normalized();
             lighting = calculateIllumination(normal, cameraDirection, *triangle.material, shadingContext.scene);
           }

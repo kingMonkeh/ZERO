@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
@@ -36,4 +37,17 @@ inline float linearToSRGB (float value) {
   }
 
   return SRGB::GAMMA_SCALE * std::pow(value, 1.0f / SRGB::GAMMA_EXPONENT) - SRGB::GAMMA_OFFSET;
+}
+
+inline const std::array<float, 256>& getSRGBToLinearTable() {
+  static const std::array<float, 256> lookupTable = [] {
+    std::array<float, 256> table {};
+    for (int i = 0; i < 256; i++) {
+      float value = i / 255.0f;
+      table[i] = sRGBToLinear(value);
+    }
+    return table;
+  }();
+
+  return lookupTable;
 }

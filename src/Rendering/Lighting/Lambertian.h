@@ -21,9 +21,10 @@ inline float calculateSpecularIntensity (
 }
 
 inline Color applyIllumination (const Color& albedo, const LightingResult& lighting) {
-  float albedo_linear_r = sRGBToLinear(albedo.r / 255.0f);
-  float albedo_linear_g = sRGBToLinear(albedo.g / 255.0f);
-  float albedo_linear_b = sRGBToLinear(albedo.b / 255.0f);
+  const auto& sRGBLookupTable = getSRGBToLinearTable();
+  float albedo_linear_r = sRGBLookupTable[albedo.r];
+  float albedo_linear_g = sRGBLookupTable[albedo.g];
+  float albedo_linear_b = sRGBLookupTable[albedo.b];
 
   float finalR = albedo_linear_r * lighting.diffuse.r + lighting.specular.r;
   float finalG = albedo_linear_g * lighting.diffuse.g + lighting.specular.g;
@@ -42,9 +43,10 @@ inline LightingResult calculateIllumination (
   LightingResult result;
 
   // Ambient light
-  result.diffuse.r += sRGBToLinear(scene.ambientLight.color.r / 255.0f) * scene.ambientLight.intensity;
-  result.diffuse.g += sRGBToLinear(scene.ambientLight.color.g / 255.0f) * scene.ambientLight.intensity;
-  result.diffuse.b += sRGBToLinear(scene.ambientLight.color.b / 255.0f) * scene.ambientLight.intensity;
+  const auto& sRGBLookupTable = getSRGBToLinearTable();
+  result.diffuse.r += sRGBLookupTable[scene.ambientLight.color.r] * scene.ambientLight.intensity;
+  result.diffuse.g += sRGBLookupTable[scene.ambientLight.color.g] * scene.ambientLight.intensity;
+  result.diffuse.b += sRGBLookupTable[scene.ambientLight.color.b] * scene.ambientLight.intensity;
 
   // Directional lights
   for (const DirectionalLight& light : scene.directionalLights) {
@@ -55,9 +57,9 @@ inline LightingResult calculateIllumination (
     float specularIntensity = calculateSpecularIntensity(normal, light.direction, cameraDirection, material.shininess);
     specularIntensity *= material.specularStrength;
 
-    float lightR = sRGBToLinear(light.color.r / 255.0f);
-    float lightG = sRGBToLinear(light.color.g / 255.0f);
-    float lightB = sRGBToLinear(light.color.b / 255.0f);
+    float lightR = sRGBLookupTable[light.color.r];
+    float lightG = sRGBLookupTable[light.color.g];
+    float lightB = sRGBLookupTable[light.color.b];
 
     result.diffuse.r += lightR * diffuseIntensity;
     result.diffuse.g += lightG * diffuseIntensity;
