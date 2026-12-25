@@ -16,6 +16,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(FetchContent)
 
+# SIMDE
+FetchContent_Declare(
+    simde
+    GIT_REPOSITORY https://github.com/simd-everywhere/simde.git
+    GIT_TAG v0.8.2
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR unused
+)
+
+FetchContent_MakeAvailable(simde)
+
 # Build SDL2 as a static library
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
@@ -122,3 +133,12 @@ if(TARGET SDL2::SDL2main)
 endif()
 
 target_link_libraries(ZERO PRIVATE SDL2::SDL2-static)
+
+# SIMDe
+target_include_directories(ZERO PRIVATE
+    ${simde_SOURCE_DIR}
+)
+
+target_include_directories(ZERO_Benchmark PRIVATE
+    ${simde_SOURCE_DIR}
+)

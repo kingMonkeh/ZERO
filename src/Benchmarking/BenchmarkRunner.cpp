@@ -53,15 +53,25 @@ std::vector<RenderConfig> BenchmarkRunner::createConfigurations () const {
         ShadingMode::Phong
     };
 
+    const std::vector<bool> simdModes = {false, true};
     const std::vector<unsigned int> threadCounts = {2, 4, 8, 16};
     const std::vector<int> tileSizes = {16, 32, 64};
 
     for (ShadingMode mode : shadingModes) {
-        configurations.push_back({false, 1, 32, mode});
+        for (bool useSIMD : simdModes) {
 
-        for (int tileSize: tileSizes) {
-            for (unsigned int threadCount : threadCounts) {
-                configurations.push_back({true, threadCount, tileSize, mode});
+            // Single-threaded baseline
+            configurations.push_back({
+                false, useSIMD, 1, 32, mode
+            });
+
+            // Multithreaded configurations
+            for (int tileSize : tileSizes) {
+                for (unsigned int threadCount : threadCounts) {
+                    configurations.push_back({
+                        true, useSIMD, threadCount, tileSize, mode
+                    });
+                }
             }
         }
     }
@@ -113,6 +123,7 @@ void BenchmarkRunner::runScene(const BenchmarkScene& benchmarkScene, const Rende
     output << benchmarkScene.name << ','
         << getShadingModeName(config.shadingMode) << ','
         << (config.multiThreaded ? "true" : "false") << ','
+        << (config.useSIMD ? "true" : "false") << ','
         << config.threadCount << ','
         << config.tileSize << ','
         << warmupFrames << ','
@@ -135,7 +146,7 @@ void BenchmarkRunner::run() {
     std::string filename = "benchmarks/benchmark_" + getTimestamp() + ".csv";
     std::ofstream output (filename);
 
-    output << "scene,shading_mode,multithreaded,thread_count,tile_size,"
+    output << "scene,shading_mode,multithreaded,simd,thread_count,tile_size,"
         << "warmup_frames,measured_frames,"
         << "avg_frame_time_ms,avg_fps,"
         << "p50_frame_time_ms,p95_frame_time_ms,p99_frame_time_ms,"

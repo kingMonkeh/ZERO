@@ -118,11 +118,11 @@ RenderStats renderScene(
     }
 
     if (config.multiThreaded) {
-        stats.rasterStats = framebuffer.drawTrianglesMultithreaded(rasterTriangles, config.tileSize, config.threadCount, shadingContext);
+        stats.rasterStats = framebuffer.drawTrianglesMultithreaded(rasterTriangles, config.tileSize, config.threadCount, shadingContext, config.useSIMD);
     }
     else {
         for (const RasterTriangle& triangle : rasterTriangles) {
-            RasterStats triangleStats = framebuffer.drawTriangle(triangle, shadingContext);
+            RasterStats triangleStats = framebuffer.drawTriangle(triangle, shadingContext, config.useSIMD);
             stats.rasterStats.add(triangleStats);
         }
     }

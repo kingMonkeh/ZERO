@@ -46,7 +46,7 @@ struct AppState {
     size_t activeSceneIndex = 0;
 
     Framebuffer framebuffer;
-    RenderConfig renderConfig {false, 8, 64, ShadingMode::Flat};
+    RenderConfig renderConfig {false, false, 8, 64, ShadingMode::Flat};
 
     bool running = true;
     Uint64 previousCounter;
@@ -114,6 +114,9 @@ void mainLoop (void* arg) {
 
         if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
             switch (event.key.keysym.sym) {
+                case SDLK_o:
+                    app->renderConfig.useSIMD = !app->renderConfig.useSIMD;
+                    break;
                 case SDLK_p:
                     app->renderConfig.shadingMode =
                         app->renderConfig.shadingMode == ShadingMode::Flat ? ShadingMode::Phong : ShadingMode::Flat;
@@ -198,7 +201,7 @@ void mainLoop (void* arg) {
     // Compute Debug Stats
     app->debugOverlay.update(deltaTime);
     app->debugOverlay.render(
-        app->framebuffer, app->renderConfig.multiThreaded, app->renderConfig.threadCount, app->renderConfig.tileSize
+        app->framebuffer, app->renderConfig.multiThreaded, app->renderConfig.useSIMD, app->renderConfig.threadCount, app->renderConfig.tileSize
     );
 
     // Display framebuffer

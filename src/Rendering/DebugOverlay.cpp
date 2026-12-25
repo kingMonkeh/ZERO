@@ -17,7 +17,7 @@ void DebugOverlay::update(float deltaTime) {
     }
 }
 
-void DebugOverlay::render(Framebuffer& framebuffer, bool multiThreaded, unsigned int threadCount, int tileSize) const {
+void DebugOverlay::render(Framebuffer& framebuffer, bool multiThreaded, bool useSIMD, unsigned int threadCount, int tileSize) const {
     auto getGlyph = [](char c) -> std::array<int, 5> {
         switch (c) {
             case 'F': return {7, 4, 6, 4, 4};
@@ -45,6 +45,7 @@ void DebugOverlay::render(Framebuffer& framebuffer, bool multiThreaded, unsigned
             case 'D': return {6, 5, 5, 5, 6};
             case 'I': return {7, 2, 2, 2, 7};
             case 'L': return {4, 4, 4, 4, 7};
+            case 'V': return {5, 5, 5, 5, 2};
             default:  return {0, 0, 0, 0, 0};
         }
     };
@@ -52,6 +53,7 @@ void DebugOverlay::render(Framebuffer& framebuffer, bool multiThreaded, unsigned
     const std::vector<std::string> lines = {
         "FPS: " + std::to_string(currentFPS),
         "MT: " + std::string(multiThreaded ? "ON" : "OFF"),
+        "SIMD: " + std::string(useSIMD ? "ON" : "OFF"),
         "THREADS: " + std::to_string(threadCount),
         "TILE: " + std::to_string(tileSize)
     };

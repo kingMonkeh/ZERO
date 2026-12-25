@@ -47,8 +47,20 @@ class Framebuffer {
         RasterStats& stats,
         const ShadingContext& shadingContext
     );
-    RasterStats drawTriangle(const RasterTriangle& triangle, const ShadingContext& shadingContext);
-    RasterStats drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount, const ShadingContext& shadingContext);
+    void Framebuffer::drawTriangleTileSIMD(
+        const RasterTriangle& triangle,
+        int tileMinX,
+        int tileMinY,
+        int tileMaxX,
+        int tileMaxY,
+        RasterStats& stats,
+        const ShadingContext& shadingContext
+    );
+    RasterStats drawTriangle(const RasterTriangle& triangle, const ShadingContext& shadingContext, bool useSIMD);
+    RasterStats drawTrianglesMultithreaded(
+      const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount, 
+      const ShadingContext& shadingContext, bool useSIMD
+    );
     void resize (int width, int height);
 
   private:
