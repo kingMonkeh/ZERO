@@ -393,4 +393,12 @@ After that we have the correct color and we can apply our shading, after a bunch
 
 <img width="1593" height="932" alt="Screenshot 2026-12-23 183337" src="https://github.com/user-attachments/assets/e6c57d98-cf67-46f1-82d0-a2a0b3ff66f1" />
 
+**Smooth Shading**
 
+Currently we compute shading per triangle, so all pixels in the same triangle share the same shading. This gives that retro old school graphics look. How do we become more realistic you may ask? Well what if instead of triangle, we computed shading per pixel? This is the idea behind Phong shading, we start by assuming that every vertex of a triangle has its own vertex normal. If it does not have one, we can compute one by take the average of the triangle normals for all triangles that the vertex is a part of. Afterwards using the same idea as we did for UV coords, we can just interpolate the normal for any pixel in the triangle using our 3D barycentric coordinates which we can plug into our existing lighting model.
+
+After doing everything we get the following result
+
+
+
+We can see that our framerate has hit new lows 😭

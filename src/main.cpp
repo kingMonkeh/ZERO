@@ -30,6 +30,7 @@
 #include "Rendering/Renderer.h"
 #include "Rendering/RenderConfig.h"
 #include "Rendering/Lighting/Lambertian.h"
+#include "Rendering/Lighting/ShadingContext.h"
 
 struct AppState {
     int windowWidth;
@@ -43,7 +44,7 @@ struct AppState {
     size_t activeSceneIndex = 0;
 
     Framebuffer framebuffer;
-    RenderConfig renderConfig {false, 8, 64};
+    RenderConfig renderConfig {false, 8, 64, ShadingMode::Flat};
 
     bool running = true;
     Uint64 previousCounter;
@@ -70,8 +71,6 @@ struct AppState {
           framebuffer(width, height),
           previousCounter(SDL_GetPerformanceCounter())
     {
-        scenes.insert(scenes.begin(), createDefaultScene());
-
         std::cout << "Framebuffer created: " << framebuffer.getWidth() << "x" << framebuffer.getHeight() << '\n';
     }
 };
@@ -113,6 +112,10 @@ void mainLoop (void* arg) {
 
         if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
             switch (event.key.keysym.sym) {
+                case SDLK_p:
+                    app->renderConfig.shadingMode =
+                        app->renderConfig.shadingMode == ShadingMode::Flat ? ShadingMode::Phong : ShadingMode::Flat;
+                    break;
                 case SDLK_n:
                     app->activeSceneIndex = (app->activeSceneIndex + 1) % app->scenes.size();
                     break;

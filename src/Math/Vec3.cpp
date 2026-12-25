@@ -34,5 +34,9 @@ float Vec3::length() const {
 }
 
 Vec3 Vec3::normalized() const {
-    return *this / length();
+    float len = length();
+    if (len < 0.000001f) {
+        return Vec3{0, 0, 0};
+    }
+    return *this / len;
 }

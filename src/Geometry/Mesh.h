@@ -11,24 +11,24 @@ struct Triangle {
 };
 
 struct Triangle3D {
-    Vec3 a;
-    Vec3 b;
-    Vec3 c;
+    Vec3 a, b, c;
+    Vec2 uvA, uvB, uvC;
+    Vec3 normalA, normalB, normalC;
+    Vec3 worldA, worldB, worldC;
 
-    Vec2 uvA;
-    Vec2 uvB;
-    Vec2 uvC;
-
-    Vec3 getMiddle() const { return (a + b + c) / 3.0f; }
-    Vec3 getNormal() const {
-      const Vec3 AB = b - a;
-      const Vec3 AC = c - a;
+    Vec3 getWorldMiddle() const { return (worldA + worldB + worldC) / 3.0f; }
+    Vec3 getWorldNormal() const {
+      const Vec3 AB = worldB - worldA;
+      const Vec3 AC = worldC - worldA;
       return AB.cross(AC).normalized();
     }
 };
 
 struct Mesh {
   std::vector<Vec3> vertices;
+  std::vector<Vec3> normals;
   std::vector<Vec2> uvs;
   std::vector<Triangle> triangles;
+
+  void generateNormals();
 };

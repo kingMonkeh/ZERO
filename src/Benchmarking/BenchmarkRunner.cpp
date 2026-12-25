@@ -10,6 +10,15 @@
 #include <sstream>
 #include <vector>
 
+static std::string getShadingModeName(ShadingMode mode) {
+    switch (mode) {
+        case ShadingMode::Flat:
+            return "flat";
+        case ShadingMode::Phong:
+            return "phong";
+    }
+}
+
 static std::string getTimestamp() {
     auto now = std::chrono::system_clock::now();
     std::time_t time = std::chrono::system_clock::to_time_t(now);
@@ -25,7 +34,7 @@ static std::string getTimestamp() {
 static double getPercentile (std::vector<double> sortedFrameTimes, double percentile) {
     double position = percentile * (sortedFrameTimes.size() - 1);
     size_t lowerIndex = static_cast<size_t>(position);
-    size_t upperIndex = lowerIndex + 1;
+    size_t upperIndex = std::min(lowerIndex + 1, sortedFrameTimes.size() - 1);
     double fraction = position - lowerIndex;
     return sortedFrameTimes[lowerIndex] + fraction * (sortedFrameTimes[upperIndex] - sortedFrameTimes[lowerIndex]);
 }
@@ -38,14 +47,22 @@ BenchmarkRunner::BenchmarkRunner(int warmupFrames, int measuredFrames)
 
 std::vector<RenderConfig> BenchmarkRunner::createConfigurations () const {
     std::vector<RenderConfig> configurations;
-    configurations.push_back({false, 1, 32});
+
+    const std::vector<ShadingMode> shadingModes = {
+        ShadingMode::Flat,
+        ShadingMode::Phong
+    };
 
     const std::vector<unsigned int> threadCounts = {2, 4, 8, 16};
     const std::vector<int> tileSizes = {16, 32, 64};
 
-    for (int tileSize: tileSizes) {
-        for (unsigned int threadCount : threadCounts) {
-            configurations.push_back({true, threadCount, tileSize});
+    for (ShadingMode mode : shadingModes) {
+        configurations.push_back({false, 1, 32, mode});
+
+        for (int tileSize: tileSizes) {
+            for (unsigned int threadCount : threadCounts) {
+                configurations.push_back({true, threadCount, tileSize, mode});
+            }
         }
     }
 
@@ -94,6 +111,7 @@ void BenchmarkRunner::runScene(const BenchmarkScene& benchmarkScene, const Rende
     );
 
     output << benchmarkScene.name << ','
+        << getShadingModeName(config.shadingMode) << ','
         << (config.multiThreaded ? "true" : "false") << ','
         << config.threadCount << ','
         << config.tileSize << ','
@@ -117,7 +135,7 @@ void BenchmarkRunner::run() {
     std::string filename = "benchmarks/benchmark_" + getTimestamp() + ".csv";
     std::ofstream output (filename);
 
-    output << "scene,multithreaded,thread_count,tile_size,"
+    output << "scene,shading_mode,multithreaded,thread_count,tile_size,"
         << "warmup_frames,measured_frames,"
         << "avg_frame_time_ms,avg_fps,"
         << "p50_frame_time_ms,p95_frame_time_ms,p99_frame_time_ms,"

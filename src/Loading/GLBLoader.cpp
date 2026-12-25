@@ -140,7 +140,7 @@ GLBData GLBLoader::load(const std::string& filepath) {
     return data;
 }
 
-static std::vector<Vec3> loadVertices(
+static std::vector<Vec3> loadVec3s(
     const GLBData& data,
     int accessorIndex
 ) {
@@ -320,6 +320,10 @@ static std::vector<Triangle> loadTriangles(
         data.json["accessors"][accessorIndex];
 
     int count = accessor["count"];
+    if (count % 3 != 0) {
+        throw std::runtime_error("GLB triangle index count isn't divisible by 3");
+    }
+    
     int componentType = accessor["componentType"];
 
     const uint8_t* ptr =
@@ -475,6 +479,8 @@ static void loadNode(
     Mat4 worldTransform =
         parentTransform * localTransform;
 
+    Mat4 normalMatrix = worldTransform.getNormalMatrix();
+
     // Does this node contain a mesh?
     if (node.contains("mesh")) {
         int meshIndex = node["mesh"];
@@ -499,7 +505,15 @@ static void loadNode(
                 primitive["attributes"]["POSITION"];
 
             instance.mesh.vertices =
-                loadVertices(data, vertexAccessor);
+                loadVec3s(data, vertexAccessor);
+
+            if (primitive["attributes"].contains("NORMAL")) {
+                int normalAccessor =
+                    primitive["attributes"]["NORMAL"];
+
+                instance.mesh.normals =
+                    loadVec3s(data, normalAccessor);
+            }
 
             if (primitive["attributes"].contains("TEXCOORD_0")) {
                 int uvAccessor =
@@ -536,10 +550,31 @@ static void loadNode(
                 }
             }
 
-            // Bake the accumulated node transformation into
-            // every vertex.
+            // Bake the accumulated node transformation into every vertex.
             for (Vec3& vertex : instance.mesh.vertices) {
                 vertex = worldTransform.transformPoint(vertex);
+            }
+
+            // Transform existing normals using the normal matrix.
+            if (!instance.mesh.normals.empty()) {
+                for (Vec3& normal : instance.mesh.normals) {
+                    normal = normalMatrix.transformDirection(normal).normalized();
+                }
+            }
+            else {
+                // If the GLB doesn't provide normals, generate them
+                // using the already-transformed vertices.
+                instance.mesh.generateNormals();
+            }
+
+            if (!instance.mesh.normals.empty() &&
+                instance.mesh.normals.size() != instance.mesh.vertices.size()) {
+                throw std::runtime_error("GLB normal count doesn't match vertex count");
+            }
+
+            if (!instance.mesh.uvs.empty() &&
+                instance.mesh.uvs.size() != instance.mesh.vertices.size()) {
+                throw std::runtime_error("GLB UV count doesn't match vertex count");
             }
 
             model.meshes.push_back(std::move(instance));

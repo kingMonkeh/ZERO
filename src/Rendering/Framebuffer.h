@@ -2,6 +2,7 @@
 
 #include "../Math/Vec2.h"
 #include "Lighting/Lambertian.h"
+#include "Lighting/ShadingContext.h"
 #include "Color.h"
 #include <cstdint>
 #include <vector>
@@ -10,9 +11,10 @@ struct RasterTriangle {
   Vec2 a, b, c;
   float zA, zB, zC;
   Vec2 uvA, uvB, uvC;
-  Color albedo;
-  const Texture* texture;
+  const Material* material;
   LightingResult lighting;
+  Vec3 normalA, normalB, normalC;
+  Vec3 worldA, worldB, worldC;
 };
 
 struct RasterStats {
@@ -41,10 +43,11 @@ class Framebuffer {
         int tileMinY,
         int tileMaxX,
         int tileMaxY,
-        RasterStats& stats
+        RasterStats& stats,
+        const ShadingContext& shadingContext
     );
-    RasterStats drawTriangle(const RasterTriangle& triangle);
-    RasterStats drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount);
+    RasterStats drawTriangle(const RasterTriangle& triangle, const ShadingContext& shadingContext);
+    RasterStats drawTrianglesMultithreaded(const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount, const ShadingContext& shadingContext);
 
   private:
     int width;

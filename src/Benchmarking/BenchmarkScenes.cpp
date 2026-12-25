@@ -9,7 +9,7 @@
 
 std::vector<BenchmarkScene> createBenchmarkScenes () {
   Color white {255, 255, 255};
-  std::vector<BenchmarkScene> benchmarkScenes;
+  std::vector<BenchmarkScene> benchmarkScenes = {createDefaultScene()};
 
   // Scene 1: Many Objects
   Scene manyObjectsScene;

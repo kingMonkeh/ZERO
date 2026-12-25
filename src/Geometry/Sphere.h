@@ -34,5 +34,7 @@ inline Mesh createSphere(int segments = 32, int rings = 16) {
         }
     }
 
+    sphere.generateNormals();
+
     return sphere;
 }

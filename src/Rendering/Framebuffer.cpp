@@ -58,7 +58,8 @@ void Framebuffer::drawTriangleTile(
     int tileMinY,
     int tileMaxX,
     int tileMaxY,
-    RasterStats& stats
+    RasterStats& stats,
+    const ShadingContext& shadingContext
 ) {
   int x0 = static_cast<int>(triangle.a.x);
   int y0 = static_cast<int>(triangle.a.y);
@@ -136,12 +137,21 @@ void Framebuffer::drawTriangleTile(
 
           Vec2 uv = triangle.uvA * lambdaA + triangle.uvB * lambdaB + triangle.uvC * lambdaC;
 
-          Color baseColor = triangle.albedo;
-          if (triangle.texture != nullptr) {
-            baseColor = triangle.texture->sampleNearest(uv.x, uv.y);
+          Color baseColor = triangle.material->albedo;
+          if (triangle.material->texture.has_value()) {
+            baseColor = triangle.material->texture->sampleNearest(uv.x, uv.y);
           }
 
-          Color finalColor = applyIllumination(baseColor, triangle.lighting);
+          Vec3 normal = (triangle.normalA * lambdaA + triangle.normalB * lambdaB + triangle.normalC * lambdaC).normalized();
+          Vec3 worldPosition = triangle.worldA * lambdaA + triangle.worldB * lambdaB + triangle.worldC * lambdaC;
+
+          LightingResult lighting = triangle.lighting;
+          if (shadingContext.mode == ShadingMode::Phong) {
+            Vec3 cameraDirection = (shadingContext.cameraPosition - worldPosition).normalized();
+            lighting = calculateIllumination(normal, cameraDirection, *triangle.material, shadingContext.scene);
+          }
+
+          Color finalColor = applyIllumination(baseColor, lighting);
 
           depthBuffer[bufferIndex] = depth;
           setPixel(x, y, finalColor);
@@ -159,17 +169,20 @@ void Framebuffer::drawTriangleTile(
   }
 }
 
-RasterStats Framebuffer::drawTriangle(const RasterTriangle& triangle) {
+RasterStats Framebuffer::drawTriangle(const RasterTriangle& triangle, const ShadingContext& shadingContext) {
   RasterStats stats;
   drawTriangleTile(
     triangle,
     0, 0, width - 1, height - 1,
-    stats
+    stats,
+    shadingContext
   );
   return stats;
 }
 
-RasterStats Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount) {
+RasterStats Framebuffer::drawTrianglesMultithreaded (
+  const std::vector<RasterTriangle>& triangles, int tileSize, unsigned int threadCount, const ShadingContext& shadingContext
+) {
 
   int totalTilesX = (this->width + tileSize - 1) / tileSize;
   int totalTilesY = (this->height + tileSize - 1) / tileSize;
@@ -236,7 +249,8 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (const std::vector<RasterTri
           drawTriangleTile(
             triangle,
             tileMinX, tileMinY, tileMaxX, tileMaxY,
-            stats
+            stats,
+            shadingContext
           );
         }
       }
