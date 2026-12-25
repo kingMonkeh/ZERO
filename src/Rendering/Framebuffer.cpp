@@ -187,10 +187,12 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (
   int totalTilesY = (this->height + tileSize - 1) / tileSize;
   int totalTiles = totalTilesX * totalTilesY;
   
-  std::vector<std::vector<RasterTriangle>> tileBins (totalTiles);
+  std::vector<std::vector<size_t>> tileBins (totalTiles);
 
   // Add triangle to corresponding tile bins
-  for (const RasterTriangle& triangle : triangles) {
+  for (size_t triangleIndex = 0; triangleIndex < triangles.size(); triangleIndex++) {
+    const RasterTriangle& triangle = triangles[triangleIndex];
+
     int x0 = static_cast<int>(triangle.a.x);
     int y0 = static_cast<int>(triangle.a.y);
     int x1 = static_cast<int>(triangle.b.x);
@@ -215,7 +217,7 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (
 
     for (int tileY = firstTileY; tileY <= lastTileY; tileY++) {
       for (int tileX = firstTileX; tileX <= lastTileX; tileX++) {
-        tileBins[totalTilesX * tileY + tileX].push_back(triangle);
+        tileBins[totalTilesX * tileY + tileX].push_back(triangleIndex);
       }
     }
   }
@@ -244,7 +246,8 @@ RasterStats Framebuffer::drawTrianglesMultithreaded (
         int tileMinY = tileY * tileSize;
         int tileMaxX = std::min(tileMinX + tileSize - 1, this->getWidth() - 1);
         int tileMaxY = std::min(tileMinY + tileSize - 1, this->getHeight() - 1);
-        for (const RasterTriangle& triangle : tileBins[tileIndex]) {
+        for (size_t triangleIndex : tileBins[tileIndex]) {
+          const RasterTriangle& triangle = triangles[triangleIndex];
           drawTriangleTile(
             triangle,
             tileMinX, tileMinY, tileMaxX, tileMaxY,
