@@ -31,9 +31,9 @@ inline Color applyIllumination (const Color& albedo, const LightingResult& light
   float finalB = albedo_linear_b * lighting.diffuse.b + lighting.specular.b;
 
   return {
-    static_cast<uint8_t>(std::round(linearToSRGB(finalR) * 255.0f)),
-    static_cast<uint8_t>(std::round(linearToSRGB(finalG) * 255.0f)),
-    static_cast<uint8_t>(std::round(linearToSRGB(finalB) * 255.0f))
+    linearToSRGB(finalR),
+    linearToSRGB(finalG),
+    linearToSRGB(finalB)
   };
 }
 
