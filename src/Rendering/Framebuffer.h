@@ -47,7 +47,7 @@ class Framebuffer {
         RasterStats& stats,
         const ShadingContext& shadingContext
     );
-    void Framebuffer::drawTriangleTileSIMD(
+    void drawTriangleTileSIMD(
         const RasterTriangle& triangle,
         int tileMinX,
         int tileMinY,
