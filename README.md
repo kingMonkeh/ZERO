@@ -402,3 +402,15 @@ After doing everything we get the following result
 <img width="1597" height="895" alt="Screenshot 2026-12-24 202943" src="https://github.com/user-attachments/assets/2efb6874-0b4b-4fa4-8481-4204d40931a2" />
 
 We can see that our framerate has hit new lows 😭
+
+**Optimizations**
+
+In an effort to save FPS, I went down a rabbit hole of optimizations, I will briefly discuss the main ones I implemented
+
+- To perform color correction, we used to use `std::pow()`, this is quite expensive, one way to avoid this is realizing that for sRGB to linear space, the domain is known ahead of time, i.e. we can precompute the integer values for sRGB in [0, 255]. The inverse isn't as easy however as linear can be in [0, 1]. The way to solve this is we approximate by creating a table of rougly 8192 entries sampling the true function uniformly across [0, 1]. This is kind of like calculus. While this does introduce some level of error, with 8192 entries, the max difference after converting back to sRGB is about 1, ie (255, 0, 0) vs (254, 0, 0). Practically undistinguishable to the human eye.
+
+- Divisions are more expensive to compute than multiplication, for this reason using some clever math I was able to avoid a few divisions when interpolating depth and computing barycentric coordinates. I.e. compute an inverse once and then use it for repeated multiplications, rather than repeatedly multiply.
+
+- Implementing a thread pool. My original threading implementation created and destroyed threads on every frame, this is not very efficient as creating threads and destroying threads creates overhead since they are usually managed by the kernel. Instead we create a pool of threads that are created once at the start and destroyed once at the end of the program. We then create a job queue that accepts tasks from our rasterizer that the threads can work on before going back to sleep instead of self destructing 
+
+- SIMD Intrinsics, essentially we compute things 1 pixel at a time. But CPUs have special registers that can hold more than the usual 32 bit or 64 bits. For example suppose the CPU has a 128 bit register, we can write special instructions that will write data to these special registers and perform certain operations. The idea is to just jam 4 pixels into the special register, and then from there we can let the CPU compute 4 at a time. This obviously takes some rewriting and is hardware dependent but it is very useful in speeding up computationally expensive processes like lighting calculations. I ended up using SIMDE since it lets me write SIMD for one hardware specification and it will naturally translate it to other specifications once compiled. Note that SIMD provides very little advantage for scenarios such as flat shading where per pixel work is not significant. On the other hand noticable gains can be seen in Phong shading. To see benchmarks you can look at `benchmarks/benchmark_2.csv`
