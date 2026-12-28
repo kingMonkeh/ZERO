@@ -4,6 +4,7 @@
 #include <cmath>
 #include <simde/x86/sse2.h>
 #include "Framebuffer.h"
+#include "../Math/Vec3SIMD.h"
 
 Framebuffer::Framebuffer(int width, int height, unsigned int maxThreads) : 
   width(width), 
@@ -223,9 +224,6 @@ void Framebuffer::drawTriangleTileSIMD(
 
   simde__m128i one = simde_mm_set1_epi32(1);
   simde__m128i negative_one = simde_mm_set1_epi32(-1);
-  simde__m128 epsilonSquared = simde_mm_set1_ps(1e-12f);
-  simde__m128 half = simde_mm_set1_ps(0.5f);
-  simde__m128 onePointFive = simde_mm_set1_ps(1.5f);
   simde__m128 orientationVector = simde_mm_set1_ps(static_cast<float>(orientation));
   simde__m128 invZAVector = simde_mm_set1_ps(invZA);
   simde__m128 invZBVector = simde_mm_set1_ps(invZB);
@@ -241,39 +239,34 @@ void Framebuffer::drawTriangleTileSIMD(
   simde__m128 uvCXVector = simde_mm_set1_ps(triangle.uvC.x);
   simde__m128 uvCYVector = simde_mm_set1_ps(triangle.uvC.y);
 
-  simde__m128 normalAXVector = simde_mm_set1_ps(triangle.normalA.x);
-  simde__m128 normalAYVector = simde_mm_set1_ps(triangle.normalA.y);
-  simde__m128 normalAZVector = simde_mm_set1_ps(triangle.normalA.z);
+  Vec3SIMD normalA {
+    simde_mm_set1_ps(triangle.normalA.x), simde_mm_set1_ps(triangle.normalA.y), simde_mm_set1_ps(triangle.normalA.z)
+  };
+  Vec3SIMD normalB {
+    simde_mm_set1_ps(triangle.normalB.x), simde_mm_set1_ps(triangle.normalB.y), simde_mm_set1_ps(triangle.normalB.z)
+  };
+  Vec3SIMD normalC {
+    simde_mm_set1_ps(triangle.normalC.x), simde_mm_set1_ps(triangle.normalC.y), simde_mm_set1_ps(triangle.normalC.z)
+  };
 
-  simde__m128 normalBXVector = simde_mm_set1_ps(triangle.normalB.x);
-  simde__m128 normalBYVector = simde_mm_set1_ps(triangle.normalB.y);
-  simde__m128 normalBZVector = simde_mm_set1_ps(triangle.normalB.z);
+  Vec3SIMD worldA {
+    simde_mm_set1_ps(triangle.worldA.x), simde_mm_set1_ps(triangle.worldA.y), simde_mm_set1_ps(triangle.worldA.z)
+  };
+  Vec3SIMD worldB {
+    simde_mm_set1_ps(triangle.worldB.x), simde_mm_set1_ps(triangle.worldB.y), simde_mm_set1_ps(triangle.worldB.z)
+  };
+  Vec3SIMD worldC {
+    simde_mm_set1_ps(triangle.worldC.x), simde_mm_set1_ps(triangle.worldC.y), simde_mm_set1_ps(triangle.worldC.z)
+  };
 
-  simde__m128 normalCXVector = simde_mm_set1_ps(triangle.normalC.x);
-  simde__m128 normalCYVector = simde_mm_set1_ps(triangle.normalC.y);
-  simde__m128 normalCZVector = simde_mm_set1_ps(triangle.normalC.z);
+  Vec3SIMD cameraPosition {
+    simde_mm_set1_ps(shadingContext.cameraPosition.x), simde_mm_set1_ps(shadingContext.cameraPosition.y), simde_mm_set1_ps(shadingContext.cameraPosition.z)
+  };
 
   for (int y = min_y; y <= max_y; y++) {
-    simde__m128i sideAB = simde_mm_setr_epi32(
-      sideABRow,
-      sideABRow - AB_y,
-      sideABRow - 2 * AB_y,
-      sideABRow - 3 * AB_y
-    );
-
-    simde__m128i sideBC = simde_mm_setr_epi32(
-      sideBCRow,
-      sideBCRow - BC_y,
-      sideBCRow - 2 * BC_y,
-      sideBCRow - 3 * BC_y
-    );
-
-    simde__m128i sideCA = simde_mm_setr_epi32(
-        sideCARow,
-        sideCARow - CA_y,
-        sideCARow - 2 * CA_y,
-        sideCARow - 3 * CA_y
-    );
+    simde__m128i sideAB = simde_mm_setr_epi32(sideABRow, sideABRow - AB_y, sideABRow - 2 * AB_y, sideABRow - 3 * AB_y);
+    simde__m128i sideBC = simde_mm_setr_epi32(sideBCRow, sideBCRow - BC_y, sideBCRow - 2 * BC_y, sideBCRow - 3 * BC_y);
+    simde__m128i sideCA = simde_mm_setr_epi32(sideCARow, sideCARow - CA_y, sideCARow - 2 * CA_y, sideCARow - 3 * CA_y);
 
     for (int x = min_x; x + 3 <= max_x; x += 4) {
       simde__m128i insideAB;
@@ -292,10 +285,7 @@ void Framebuffer::drawTriangleTileSIMD(
         insideCA = simde_mm_cmpgt_epi32(one, sideCA);
       }
 
-      simde__m128i inside = simde_mm_and_si128(
-        simde_mm_and_si128(insideAB, insideBC),
-        insideCA
-      );
+      simde__m128i inside = simde_mm_and_si128(simde_mm_and_si128(insideAB, insideBC), insideCA);
 
       int insideMask = simde_mm_movemask_ps(simde_mm_castsi128_ps(inside));
 
@@ -311,10 +301,7 @@ void Framebuffer::drawTriangleTileSIMD(
         simde__m128 sideCAFloat = simde_mm_cvtepi32_ps(sideCA);
         
         simde__m128 depthDenominator = simde_mm_add_ps(
-          simde_mm_add_ps(
-            simde_mm_mul_ps(sideBCFloat, invZAVector),
-            simde_mm_mul_ps(sideCAFloat, invZBVector)
-          ),
+          simde_mm_add_ps(simde_mm_mul_ps(sideBCFloat, invZAVector), simde_mm_mul_ps(sideCAFloat, invZBVector)),
           simde_mm_mul_ps(sideABFloat, invZCVector)
         );
 
@@ -327,18 +314,12 @@ void Framebuffer::drawTriangleTileSIMD(
         int depthMask = simde_mm_movemask_ps(depthComparison);
 
         simde__m128 lambdaA = simde_mm_mul_ps(
-          simde_mm_mul_ps(
-            simde_mm_mul_ps(sideBCFloat, depth),
-            invOrientationVector
-          ),
+          simde_mm_mul_ps(simde_mm_mul_ps(sideBCFloat, depth), invOrientationVector),
           invZAVector
         );
 
         simde__m128 lambdaB = simde_mm_mul_ps(
-          simde_mm_mul_ps(
-            simde_mm_mul_ps(sideCAFloat, depth),
-            invOrientationVector
-          ),
+          simde_mm_mul_ps(simde_mm_mul_ps(sideCAFloat, depth), invOrientationVector),
           invZBVector
         );
 
@@ -366,140 +347,85 @@ void Framebuffer::drawTriangleTileSIMD(
           simde_mm_mul_ps(uvCYVector, lambdaC)
         );
 
-        float normalXValues[4];
-        float normalYValues[4];
-        float normalZValues[4];
+        LightingResultSIMD lightingSIMD;
 
         if (shadingContext.mode == ShadingMode::Phong) {
-          simde__m128 normalX = simde_mm_add_ps(
-            simde_mm_add_ps(
-              simde_mm_mul_ps(normalAXVector, lambdaA),
-              simde_mm_mul_ps(normalBXVector, lambdaB)
-            ),
-            simde_mm_mul_ps(normalCXVector, lambdaC)
-          );
+          Vec3SIMD normal = (normalA * lambdaA + normalB * lambdaB + normalC * lambdaC).normalized();
+          Vec3SIMD worldPosition = worldA * lambdaA + worldB * lambdaB + worldC * lambdaC;
+          Vec3SIMD cameraDirection = (cameraPosition - worldPosition).normalized();
 
-          simde__m128 normalY = simde_mm_add_ps(
-            simde_mm_add_ps(
-              simde_mm_mul_ps(normalAYVector, lambdaA),
-              simde_mm_mul_ps(normalBYVector, lambdaB)
-            ),
-            simde_mm_mul_ps(normalCYVector, lambdaC)
-          );
-
-          simde__m128 normalZ = simde_mm_add_ps(
-            simde_mm_add_ps(
-              simde_mm_mul_ps(normalAZVector, lambdaA),
-              simde_mm_mul_ps(normalBZVector, lambdaB)
-            ),
-            simde_mm_mul_ps(normalCZVector, lambdaC)
-          );
-
-          simde__m128 normalLengthSquared = simde_mm_add_ps(
-            simde_mm_add_ps(
-              simde_mm_mul_ps(normalX, normalX),
-              simde_mm_mul_ps(normalY, normalY)
-            ),
-            simde_mm_mul_ps(normalZ, normalZ)
-          );
-
-          // Fast square root voodoo math
-          simde__m128 safeLengthSquared = simde_mm_max_ps(normalLengthSquared, epsilonSquared);
-          simde__m128 invLength = simde_mm_rsqrt_ps(safeLengthSquared);
-          simde__m128 correction = simde_mm_sub_ps(
-            onePointFive,
-            simde_mm_mul_ps(
-              half,
-              simde_mm_mul_ps(
-                  normalLengthSquared,
-                  simde_mm_mul_ps(invLength, invLength)
-              )
-            )
-          );
-
-          invLength = simde_mm_mul_ps(invLength, correction);
-          simde__m128 validNormal = simde_mm_cmpge_ps(normalLengthSquared, epsilonSquared);
-          invLength = simde_mm_and_ps(invLength, validNormal);
-
-          simde__m128 normalizedNormalX = simde_mm_mul_ps(normalX, invLength);
-          simde__m128 normalizedNormalY = simde_mm_mul_ps(normalY, invLength);
-          simde__m128 normalizedNormalZ = simde_mm_mul_ps(normalZ, invLength);
-
-          simde_mm_storeu_ps(normalXValues, normalizedNormalX);
-          simde_mm_storeu_ps(normalYValues, normalizedNormalY);
-          simde_mm_storeu_ps(normalZValues, normalizedNormalZ);
+          lightingSIMD = calculateIlluminationSIMD(normal, cameraDirection, *triangle.material, shadingContext.scene);
+        }
+        else {
+          const LightingResult& lighting = triangle.lighting;
+          lightingSIMD.diffuse = {simde_mm_set1_ps(lighting.diffuse.r), simde_mm_set1_ps(lighting.diffuse.g), simde_mm_set1_ps(lighting.diffuse.b)};
+          lightingSIMD.specular = {simde_mm_set1_ps(lighting.specular.r), simde_mm_set1_ps(lighting.specular.g), simde_mm_set1_ps(lighting.specular.b)};
         }
 
         float depthValues[4];
-        float lambdaAValues[4];
-        float lambdaBValues[4];
-        float lambdaCValues[4];
         float uvXValues[4];
         float uvYValues[4];
 
         simde_mm_storeu_ps(depthValues, depth);
-        simde_mm_storeu_ps(lambdaAValues, lambdaA);
-        simde_mm_storeu_ps(lambdaBValues, lambdaB);
-        simde_mm_storeu_ps(lambdaCValues, lambdaC);
         simde_mm_storeu_ps(uvXValues, uvX);
         simde_mm_storeu_ps(uvYValues, uvY);
 
+        float albedoR[4] = {};
+        float albedoG[4] = {};
+        float albedoB[4] = {};
+        const auto& sRGBLookupTable = getSRGBToLinearTable();
+
+        int validMask = insideMask & depthMask;
+
         for (int lane = 0; lane < 4; lane++) {
-          if (x + lane > max_x) break;
+          if (!(validMask & (1 << lane))) continue;
 
-          if (insideMask & (1 << lane)) {
-            #ifdef ENABLE_BENCHMARKING
-            stats.pixelsCovered++;
-            #endif
-
-            float pixelDepth = depthValues[lane];
-            float lambdaA = lambdaAValues[lane];
-            float lambdaB = lambdaBValues[lane];
-            float lambdaC = lambdaCValues[lane];
-            
-            if (depthMask & (1 << lane)) {
-              #ifdef ENABLE_BENCHMARKING
-              stats.pixelsPassedDepth++;
-              #endif
-
-              float uvX = uvXValues[lane];
-              float uvY = uvYValues[lane];
-
-              Color baseColor = triangle.material->albedo;
-              if (triangle.material->texture.has_value()) {
-                baseColor = triangle.material->texture->sampleNearest(uvX, uvY);
-              }
-
-              LightingResult lighting = triangle.lighting;
-              if (shadingContext.mode == ShadingMode::Phong) {
-                Vec3 normal = Vec3{normalXValues[lane], normalYValues[lane], normalZValues[lane]};
-                Vec3 worldPosition = triangle.worldA * lambdaA + triangle.worldB * lambdaB + triangle.worldC * lambdaC;
-                Vec3 cameraDirection = (shadingContext.cameraPosition - worldPosition).normalized();
-                lighting = calculateIllumination(normal, cameraDirection, *triangle.material, shadingContext.scene);
-              }
-
-              Color finalColor = applyIllumination(baseColor, lighting);
-
-              int pixelBufferIndex = bufferIndex + lane;
-              depthBuffer[pixelBufferIndex] = pixelDepth;
-              setPixel(x + lane, y, finalColor);
-            }
+          Color baseColor = triangle.material->albedo;
+          if (triangle.material->texture.has_value()) {
+            baseColor = triangle.material->texture->sampleNearest(uvXValues[lane], uvYValues[lane]);
           }
+
+          albedoR[lane] = sRGBLookupTable[baseColor.r];
+          albedoG[lane] = sRGBLookupTable[baseColor.g];
+          albedoB[lane] = sRGBLookupTable[baseColor.b];
+        }
+
+        Vec3SIMD albedo {simde_mm_loadu_ps(albedoR), simde_mm_loadu_ps(albedoG), simde_mm_loadu_ps(albedoB)};
+        Vec3SIMD finalLinear = applyIlluminationSIMD(albedo, lightingSIMD);
+
+        float finalR[4];
+        float finalG[4];
+        float finalB[4];
+
+        simde_mm_storeu_ps(finalR, finalLinear.x);
+        simde_mm_storeu_ps(finalG, finalLinear.y);
+        simde_mm_storeu_ps(finalB, finalLinear.z);
+
+        for (int lane = 0; lane < 4; lane++) {
+          if (!(insideMask & (1 << lane))) continue;
+
+          #ifdef ENABLE_BENCHMARKING
+          stats.pixelsCovered++;
+          #endif
+
+          if (!(validMask & (1 << lane))) continue;
+          
+          #ifdef ENABLE_BENCHMARKING
+          stats.pixelsPassedDepth++;
+          #endif
+
+          Color finalColor {linearToSRGB(finalR[lane]), linearToSRGB(finalG[lane]), linearToSRGB(finalB[lane])};
+
+          float pixelDepth = depthValues[lane];
+          int pixelBufferIndex = bufferIndex + lane;
+          depthBuffer[pixelBufferIndex] = pixelDepth;
+          setPixel(x + lane, y, finalColor);
         }
       }
 
-      sideAB = simde_mm_add_epi32(
-        sideAB,
-        simde_mm_set1_epi32(-4 * AB_y)
-      );
-      sideBC = simde_mm_add_epi32(
-        sideBC,
-        simde_mm_set1_epi32(-4 * BC_y)
-      );
-      sideCA = simde_mm_add_epi32(
-        sideCA,
-        simde_mm_set1_epi32(-4 * CA_y)
-      );
+      sideAB = simde_mm_add_epi32(sideAB, simde_mm_set1_epi32(-4 * AB_y));
+      sideBC = simde_mm_add_epi32(sideBC, simde_mm_set1_epi32(-4 * BC_y));
+      sideCA = simde_mm_add_epi32(sideCA, simde_mm_set1_epi32(-4 * CA_y));
     }
 
     sideABRow += AB_x;

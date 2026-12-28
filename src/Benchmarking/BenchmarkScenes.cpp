@@ -50,7 +50,7 @@ std::vector<BenchmarkScene> createBenchmarkScenes () {
   highPolygonScene.directionalLights.push_back({Vec3{0, 1, -1}.normalized(), white});
 
   Model highPolygonObject;
-  highPolygonObject.meshes = {MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32.0f}}};
+  highPolygonObject.meshes = {MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32}}};
   highPolygonObject.position = {0, 0, 25};
   highPolygonObject.rotation = {
     toRadians(270.0f),
@@ -116,7 +116,7 @@ BenchmarkScene createDefaultScene() {
     scene.objects.push_back(Model{{MeshInstance{createCube(), {{0, 255, 0}}}}, {5, 0, 5}, {toRadians(255.0f), 0, 0}, {1.0f, 1.0f, 1.0f}});
     scene.objects.push_back(Model{{MeshInstance{createCube(), {{0, 0, 255}}}}, {-3, 0, 5}, {toRadians(270.0f), 0, 0}, {1.0f, 1.0f, 1.0f}});
     scene.objects.push_back(Model{{MeshInstance{createSphere(), {{255, 255, 0}}}}, {3, 0, 8}, {0, 0, 0}, {1.0f, 1.0f, 1.0f}});
-    scene.objects.push_back(Model{{MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32.0f}}}, {10, -5, 25}, {toRadians(270.0f), toRadians(210.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}});
+    scene.objects.push_back(Model{{MeshInstance{loadBinarySTL("assets/porolick.stl", true), {{255, 0, 0}, 0.5f, 32}}}, {10, -5, 25}, {toRadians(270.0f), toRadians(210.0f), toRadians(0.0f)}, {0.1f, 0.1f, 0.1f}});
     
     Model greedent = GLBLoader::loadModel(GLBLoader::load("assets/Greedent_no_berries.glb"));
     greedent.position = {-11, -5, 20};

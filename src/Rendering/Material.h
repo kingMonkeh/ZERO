@@ -7,6 +7,6 @@
 struct Material {
   Color albedo {255, 255, 255};
   float specularStrength = 0.5f;
-  float shininess = 32.0f;
+  int shininess = 32;
   std::optional<Texture> texture;
 };

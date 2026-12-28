@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../Math/Vec3.h"
+#include "../../Math/Vec3SIMD.h"
 #include "../Color.h"
 
 struct DirectionalLight {
@@ -22,4 +23,9 @@ struct Illumination {
 struct LightingResult {
     Illumination diffuse;
     Illumination specular;
+};
+
+struct LightingResultSIMD {
+    Vec3SIMD diffuse;
+    Vec3SIMD specular;
 };
