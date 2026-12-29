@@ -2,7 +2,12 @@
 
 ![Repo views](https://komarev.com/ghpvc/?username=kingMonkeh-ZERO&label=Repo%20views&color=blue&style=flat)
 
-**Local Development Build Commands**
+A software 3D renderer built from scratch in C++. No GPU graphics APIs, every triangle is rasterized on the CPU, with features like back-face culling, a Z-buffer, near-plane clipping, Blinn-Phong lighting, texture mapping, smooth shading, multithreading, and SIMD optimizations. In the future I hope to further optimize as well as support other rendering techniques such as shadow mapping, point lighting, gouraud shading, etc.
+
+The rest of this README walks through how it was built, step by step.
+
+<details>
+<summary><strong>Local Development Build Commands</strong></summary>
 
 `ENABLE_BENCHMARKING` defaults to `OFF`, it records extra stats like triangles and pixels, useful for seeing work done but has performance overhead.
 
@@ -44,9 +49,13 @@ emrun --no_browser --port 8000 build-wasm/ZERO.html
 
 ```
 
-<h2 style="display:inline; margin-bottom: 2rem;">My Learning</h2>
+</details>
 
-**First Steps**
+## My Learning
+
+This section documents my journey building ZERO, starting from drawing a single pixel and working up to a textured, lit, multithreaded renderer.
+
+### First Steps
 
 To begin I had to set up a basic window in SDL2 which was pretty simple. 
 
@@ -60,7 +69,7 @@ All that's important is that triangles have special properties in both 2D and 3D
 
 <img width="1592" height="926" alt="image" src="https://github.com/user-attachments/assets/4a7588c4-8bf4-40f9-8501-25a148730319" />
 
-**Moving to 3D**
+### Moving to 3D
 
 With the 2D triangle out of the way, I started trying to bridge the gap between 2D and 3D.
 
@@ -74,7 +83,7 @@ All that was left was to test whether I could see my test cube,
 
 <img width="1581" height="916" alt="image" src="https://github.com/user-attachments/assets/8f4e0145-5b01-466a-b299-9b8b5dcbbc2d" />
 
-**Visibility**
+### Visibility
 
 While it's not obvious in the image above, we are currently drawing all sides of the triangle, even though in practice, you wouldn't be able to see the back of the cube. This leads us to some insights on how we can optimize our rendering and how we can avoid drawing some triangles entirely.
 
@@ -118,7 +127,7 @@ The output:
 Culled triangles: 8
 ```
 
-**Detour: Creating Scenes**
+### Detour: Creating Scenes
 
 At the time of writing, I was manually creating a cube in main by defining all of its vertices and defining each triangle that connected the vertices. This worked but it was very hard to add more cubes and easily transform/rotate them, instead it was time to abstract things a bit, to support the rendering of arbitrary objects. To this end we now consider scenes.
 
@@ -126,7 +135,7 @@ Suppose I want to render a bunch of different objects, how do i represent each o
 
 With that, a scene is simply a collection of SceneObjects, all the renderer cares about is that it accepts triangles, it doesnt need to know anything else.
 
-**Seeing through walls?**
+### Seeing through walls?
 
 You might've noticed by now that even with back-face culling, that we might still see some triangles that we shouldn't, what sort of case is this? Consider the following rendering of 3 cubes spaced apart, I color each triangle differently for illustration purposes
 
@@ -178,7 +187,7 @@ After (Middle cube gets depth priority):
 
 <img width="968" height="521" alt="image" src="https://github.com/user-attachments/assets/223dacff-796b-49f6-b1a7-ff487026ac9f" />
 
-**Another detour: Camera movement**
+### Another detour: Camera movement
 
 Currently everything has been built with a fixed camera at (0, 0, 0) facing in the positive Z direction. But obviously as people we move around and see stuff from different angles, so our camera should be able to move as well.
 
@@ -192,7 +201,7 @@ After adding in some basic camera movement and rotation using delta time approac
 
 https://github.com/user-attachments/assets/cec2cfaf-9e16-4449-9178-f5862d79a9b1
 
-**Near-Plane Clipping**
+### Near-Plane Clipping
 
 If you paid attention to the video, you might have noticed that whenever I got too close to the cube or when I went inside it, the screen just became a mess of triangles. This is because currently I draw all triangles whose surface is facing the camera, that includes triangles that are behind us as well (I didn't show it but if you just turn around 180 from the cubes, they will render on your screen even though you're facing away from them). 
 
@@ -206,7 +215,7 @@ With this, we are ready to implement near-plane clipping which will solve a lot 
 
 https://github.com/user-attachments/assets/04f12a25-3d79-493b-a21e-b5fd5a3dbee7
 
-**Let there be light**
+### Let there be light
 
 So far all the cubes we have been looking at looked pretty flat, mainly because there is no lighting...
 
@@ -221,7 +230,7 @@ With all this in mind, let's see the results!
 <img width="867" height="543" alt="image" src="https://github.com/user-attachments/assets/679bd5f9-d6ae-481d-8aa0-55a70c6a7bfc" />
 
 
-**Ambient Lighting**
+### Ambient Lighting
 
 You might have noticed in the video that any cube face that was not facing the light was pitch black. While it is correct under our current lighting model, it's obviously not something you really see in real life, this is because light in real life would reflect off the cube, onto the walls, and back onto each other, giving every face a little bit of light. One way to fix this is to simulate every ray of light, this is actually the idea of ray tracing! Sadly we do not have that much compute, so a more scuffed idea is to implement an ambient light, which is essentially a global light that is applied to every surface, it will obviously not be very powerful since we just want enough to get rid of the akward pitch black faces.
 
@@ -229,7 +238,7 @@ By updating our light calculations to also include the color and intensity of ou
 
 https://github.com/user-attachments/assets/75a29613-69e9-46be-ace1-9b371017d6bd
 
-**sRGB to Linear Color Space**
+### sRGB to Linear Color Space
 
 For reference I made the ambient lighting intensity 12% for the demo video but we can see that the faces are still quite dark. This was something that was bugging me, it turns out that it had to do with the way we stored color. When building the concept of a pixel, we used the well known sRGB (s stands for standard), but it turns out that sRGB isn't "linear". That is (255, 255, 255) * 0.5 = (127, 127, 127) is not half as bright, it is approximately 21.2% as bright. This is because we as humans do not perceive light linearly, and sRGB is designed to account for human visual perception and the characteristics of displays, rather than to represent light intensity linearly. To fix this issue, we will have to convert our colors into a linear color space, perform our lighting calculations, and then convert the linear color space back into sRGB that we can use for our final display.
 
@@ -239,7 +248,7 @@ Testing out the new changes using the same ambient lighting intensity of 12% we 
 
 https://github.com/user-attachments/assets/f4f6001b-fff1-4ce3-a952-ecdcfe7c3f00
 
-**Loading a real model!**
+### Loading a real model!
 
 After a lot of work, we are finally able to load a model and look at it! For this I use this Poro model I [found](https://www.printables.com/model/220234-league-of-legends-poro/files)
 
@@ -247,7 +256,7 @@ https://github.com/user-attachments/assets/ddfc7f22-90a5-45e2-8519-d5e8116a2b65
 
 One thing you might have noticed is that whenever we get close to the model, it starts getting really laggy (33fps -> 10fps). This is mainly because of the fact that whenever we get close to an object, the triangles appear bigger and thus we must draw more pixels onto the screen, every additional pixel means more and more computation which is costly. For this reason we will now go on a detour to implement some optimizations along with some benchmarks.
 
-**Detour: Optimizations**
+### Detour: Optimizations
 
 From our previous observation, it seems that a lot of lag is occuring because we are doing a lot of work for each pixel in each triangle. Since we are computing 1000000+ pixels on any given frame, the work done at every pixel matters a lot. The first thing that we can improve is our computation of the edge functions. Currently for each pixel we calculate the edge functions with respect to all 3 sides of the triangle to determine whether or not the pixel lies inside the triangle or not. Let's look at our current edge function
 
@@ -281,7 +290,7 @@ https://github.com/user-attachments/assets/4e49057f-32c8-41ed-b508-c0fc6361fd73
 
 From the video we can see that not only did our starting framerate go up from 33fps -> 36fps, our min framerate when near the poro jumped from 10fps -> 15fps which is a 50% increase from such a small change.
 
-**Blinn-Phong Lighting**
+### Blinn-Phong Lighting
 
 Although performance isn't the greatest, it's good enough. We now return to adding more features. One thing you might have noticed in the demo videos is that while the triangles are now each receiving different lighting levels, it's missing something realistic that we see in our day to day life. It's missing highlights!
 
@@ -297,7 +306,7 @@ After implementing everything, our Poro model is shiny now!
 
 <img width="1587" height="881" alt="image" src="https://github.com/user-attachments/assets/71a2b803-146d-414d-b50d-3cd586b075b2" />
 
-**My app is too slow... Multithreading**
+### My app is too slow... Multithreading
 
 As you can guess the renderer is not very fast. Currently we average around 30fps and in worst cases we get to 15fps. To fix this I've decided to implement multithreading in hopes of better performance.
 
@@ -317,7 +326,7 @@ Here is a demo result! (I added some extra debugging info so we can see that's h
 
 https://github.com/user-attachments/assets/377bdaba-4821-4418-9113-c4a35befb63e
 
-**I hate benchmarking...**
+### I hate benchmarking...
 
 From the video we can see that our framerate remains relatively stable at 30fps regardless of how many pixels we render which is a good sign. But how goood is it compared to our baseline? To this end I took it upon myself to implement some benchmarking.
 
@@ -345,17 +354,17 @@ After running benchmarking stats for them all, the results can be seen under `be
 
 Observing the results we can see that multithreading in general gives substantially faster rendering times. It is interesting to note that more threads does not automatically mean faster, as we can see the frame times begin to plateau with 16 threads. In the best case we can see upwards of x2.51 speed up in FPS. In general it seems as though 8 threads with tile size 64x64 seems to be performing well.
 
-**My models look strange?**
+### My models look strange?
 
 Currently my Poro model is completely red, the reason for this is that I am manually assigning a base color to each triangle. But the reality is that the model file I load in should contain information about the coloring of the triangles. Sadly my current Poro model doesn't support this since it's an STL file meant for 3D printers that don't really care about coloring. Thus I have decided to switch to .glb files, these contain both the triangle information as well as textures. Textures are basically flat 2D images, and our goal will be to map the 2D images onto the triangle to figure out how to color the model correctly.
 
 To this end we have to build a .glb loader to convert a .glb file into our internal 3D model system. One thing I ended up having to do was refactor our current SceneObject implementation since for a .glb model, it can be comprised of multiple "meshes" (collections of triangles + materials). Then the file tells you how to assemble the "meshes" with respect to one another via a node tree. The problem is that my current SceneObject implementation assumed that a model only had 1 mesh, so now I have switched to a Model object that can be comprised of multiple MeshInstances (Triangles + Material). Thus the GLBLoader will take the .glb file and assemble the model using the "meshes" + node tree and create a Model instance for our renderer.
 
-**Detour: Quaternions (A good evil)**
+### Detour: Quaternions (A good evil)
 
 I may or may not have mentioned this, but the way I currently apply transformations to models is by using a separate function for each operation. For rotations I currently use basic Euler angles. But .glb use something called quaternions, which is this numbering system that is comprised of a scalar and 3 imaginary numbers, and through some voodoo like math, you can represent rotations in 3D space using it. Rather than applying quaternion rotations directly to every vertex, we can convert them into rotation matrices.
 
-**Rabbit Hole: Transformation Matrices**
+### Rabbit Hole: Transformation Matrices
 
 You might wonder why we would do this. Currently, for every vertex of a model, I individually apply scaling, rotation around the X, Y and Z axes, and translation. This means that for a model containing 100,000 vertices, I am performing the exact same sequence of transformations 100,000 times, potentially recalculating the same trig functions each time.
 
@@ -371,7 +380,7 @@ After extracting just the geometry so far and manually assembling the triangles,
 
 <img width="1592" height="932" alt="Screenshot 2026-12-22 151218" src="https://github.com/user-attachments/assets/dc984d53-7d06-4dfd-b08e-4b4b1b2fa36f" />
 
-**UV Coordinates + Texture Mapping**
+### UV Coordinates + Texture Mapping
 
 Now that we have loaded our Greedent model geometry, we now figure out how to color it correctly. Within the .glb file there are textures, which in essence are 2D images. So we have some triangles and some 2D images, how exactly are we supposed to use them to obtain coloring? The way most renderers deal with this is called UV coordinates. In really simple terms, for every triangle we want to render, we just place that entire triangle somewhere on the 2D texture image, and it will gain the colors of whatever area it landed on. More formally, each vertex will be assigned a corresponding UV coordinate, which is essentially a 2D normalized coordinate in the 2D texture, and for every 3D triangle, there will be a corresponding UV triangle in the texture. Use the UV triangle to determine the coloring of the 3D triangle.
 
@@ -393,7 +402,7 @@ After that we have the correct color and we can apply our shading, after a bunch
 
 <img width="1593" height="932" alt="Screenshot 2026-12-23 183337" src="https://github.com/user-attachments/assets/e6c57d98-cf67-46f1-82d0-a2a0b3ff66f1" />
 
-**Smooth Shading**
+### Smooth Shading
 
 Currently we compute shading per triangle, so all pixels in the same triangle share the same shading. This gives that retro old school graphics look. How do we become more realistic you may ask? Well what if instead of triangle, we computed shading per pixel? This is the idea behind Phong shading, we start by assuming that every vertex of a triangle has its own vertex normal. If it does not have one, we can compute one by take the average of the triangle normals for all triangles that the vertex is a part of. Afterwards using the same idea as we did for UV coords, we can just interpolate the normal for any pixel in the triangle using our 3D barycentric coordinates which we can plug into our existing lighting model.
 
@@ -403,7 +412,7 @@ After doing everything we get the following result
 
 We can see that our framerate has hit new lows 😭
 
-**Optimizations**
+### Optimizations
 
 In an effort to save FPS, I went down a rabbit hole of optimizations, I will briefly discuss the main ones I implemented
 
