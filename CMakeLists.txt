@@ -83,6 +83,7 @@ if(EMSCRIPTEN)
     target_compile_options(ZERO PRIVATE 
         -fexceptions
         -pthread
+        -msimd128
     )
     target_link_options(ZERO PRIVATE 
         -fexceptions
